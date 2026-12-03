@@ -28,6 +28,20 @@ description: >-
 
 修 bug 时如果发现必须改掉某条需求的效果，先停下来问用户，由用户决定要不要改协作块。
 
+## Windows
+
+Windows 上用 Git for Windows 自带的 Git Bash。命令行示例里的 `bash ...` 在 Git Bash 里直接可用。若当前终端是 PowerShell/cmd，改用同目录下的 `coop.cmd`，它会把子命令转给 Git Bash：
+
+```bat
+.\.cursor\skills\agents-cooperation\assets\coop.cmd lint
+.\.cursor\skills\agents-cooperation\assets\coop.cmd new -f search -t "标题" -a cursor-agent
+.\.cursor\skills\agents-cooperation\assets\coop.cmd index
+```
+
+子命令对应：`index` 是 `get-index.sh`，`find` 是 `coop-find.sh`，`new` 是 `coop-new-block.sh`，`close` 是 `coop-close.sh`，`cancel` 是 `coop-cancel.sh`，`log` 是 `coop-log.sh`，`brief` 是 `coop-brief.sh`，`lint` 是 `coop-lint.sh`，`selftest` 是 `coop-selftest.sh`，`check-msg` 是 `coop-check-commit-msg.sh`。
+
+也可以显式调用 `C:\Program Files\Git\bin\bash.exe`。不要把 `bash` 留给 WSL；WSL 和 Git Bash 的路径、换行和 Git 配置不同。钩子由 Git for Windows 自带的 `sh.exe` 执行，脚本和钩子由 `.gitattributes` 固定为 LF。
+
 ## 块格式
 
 下面这一段是**参考样例**，用来看字段怎么排。编号、作者、分支、标题、效果正文都是举例。写到仓库里时，必须换成这条需求自己的内容，不要照抄样例。

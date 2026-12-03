@@ -3,6 +3,9 @@
 .githooks/* text eol=lf
 .cursor/skills/**/*.sh text eol=lf
 
+# Windows 启动器用 CRLF，cmd.exe 对标签和 goto 更稳。
+*.cmd text eol=crlf
+
 # 协作块是给脚本解析的 Markdown，统一 LF，CRLF 由脚本兼容但不要主动产生。
 agents-cooperation/*.md text eol=lf
 agents-cooperation/**/*.md text eol=lf

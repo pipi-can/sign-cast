@@ -14,3 +14,5 @@ alwaysApply: true
 继续做已有需求时，先找出引用该块的提交。有的话，先跑 `coop-brief.sh` 看全貌，再从最早一笔到最新一笔逐笔 `git show -m --first-parent`，看清需求是怎么做成的，再往下写。不要只看最新一笔。
 
 每个克隆执行一次 `git config core.hooksPath .githooks`。提交前会检查块格式和提交说明里的 `Cooperate-block`。
+
+Windows 上用 Git for Windows 自带的 Git Bash；终端是 PowerShell/cmd 时，用同目录的 `coop.cmd` 转发子命令，例如 `coop.cmd lint`、`coop.cmd new ...`。

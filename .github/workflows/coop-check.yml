@@ -16,3 +16,14 @@ jobs:
         run: bash .cursor/skills/agents-cooperation/assets/coop-lint.sh
       - name: 运行脚本自测
         run: bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 检查协作块格式（Windows）
+        shell: cmd
+        run: .\.cursor\skills\agents-cooperation\assets\coop.cmd lint
+      - name: 运行脚本自测（Windows）
+        shell: cmd
+        run: .\.cursor\skills\agents-cooperation\assets\coop.cmd selftest

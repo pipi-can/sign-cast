@@ -119,7 +119,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-lint.sh -q
 bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 ```
 
-还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。CI 也会执行同样两条命令。
+还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。CI 会在 Linux 和 Windows 上各跑一遍。
 
 ### 4. 选择编辑器或 agent
 
@@ -127,7 +127,31 @@ bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 - **OpenCode**：从仓库根目录启动。根目录的 `opencode.json` 把 `.cursor/skills` 注册为技能目录，技能 ID 是 `agents-cooperation`。刚克隆或改过配置后，重启一次 OpenCode。
 - 不要从子目录启动 OpenCode。`skills` 是相对当前工作目录解析的，从子目录启动会找不到技能。
 
-### 5. 新建一个需求
+### 5. Windows 环境
+
+Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash，也不要在 PowerShell 里直接执行 `bash`，除非确认它指向的是 Git Bash。
+
+在仓库根目录用 `cmd.exe` 运行：
+
+```bat
+.\.cursor\skills\agents-cooperation\assets\coop.cmd lint
+.\.cursor\skills\agents-cooperation\assets\coop.cmd selftest
+.\.cursor\skills\agents-cooperation\assets\coop.cmd index
+```
+
+`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`。
+
+如果已经是在 Git Bash 里，继续用文档里的 `bash .cursor/...` 即可。PowerShell 里也可以显式调用：
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" .cursor/skills/agents-cooperation/assets/coop-lint.sh
+```
+
+如果 `where.exe bash` 指向 WSL，或者提示找不到 `bash`，把 `C:\Program Files\Git\bin` 加到 PATH，或者在 Cursor 里把默认终端切成 Git Bash（命令面板搜索 `Terminal: Select Default Profile`），然后重启编辑器。
+
+Git 钩子在 Windows 上由 Git for Windows 自带的 `sh.exe` 执行。`.gitattributes` 已经把脚本和钩子固定为 LF；如果钩子报 `No such file or directory`，先执行一次 `git add --renormalize .`。
+
+### 6. 新建一个需求
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f 主题 -t "需求标题" -a opencode-agent
@@ -149,7 +173,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 编号 "取消原�
 
 `coop-cancel.sh` 会把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并把原因写到 `[Comments]` 第一行。
 
-### 6. 接手已有需求
+### 7. 接手已有需求
 
 先只列还需要做的块：
 
@@ -178,7 +202,7 @@ git show -m --first-parent <这一笔的完整 hash>
 
 从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。
 
-### 7. 提交约定
+### 8. 提交约定
 
 提交作者写 agent 自己，不要写成用户，也不要改全局 Git 配置：
 
@@ -196,7 +220,7 @@ Cooperate-block: 4
 
 修 bug、改文档、改注释、改格式、改文案时不要建协作块；只有新需求或继续已有需求时才用。
 
-### 8. 常见问题
+### 9. 常见问题
 
 - **提交时钩子没跑**：检查 `git config --get core.hooksPath` 是否输出 `.githooks`，并确认 `.githooks/pre-commit`、`.githooks/commit-msg` 有执行权限。
 - **脚本提示不在 git 仓库里**：在仓库内部执行，脚本用 `git rev-parse` 定位根目录。
