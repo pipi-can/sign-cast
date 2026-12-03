@@ -82,3 +82,15 @@ sign-cast/
 ├── protocol/     三端共用的 JSON 消息格式
 └── README.md
 ```
+
+## 开发协作
+
+多个 agent 交接时用 `.cursor/skills/agents-cooperation`。需求块放在 `agents-cooperation/`，只写效果；代码做法写在提交说明里，并用 `Cooperate-block: 编号` 追溯。做完用 `coop-close.sh` 标 `done`，取消用 `coop-cancel.sh`。
+
+每个克隆启用一次仓库钩子：
+
+```bash
+git config core.hooksPath .githooks
+```
+
+启用后提交前会检查块格式，提交说明里的 `Cooperate-block` 也会校验。OpenCode 通过根目录的 `opencode.json` 发现这个技能，请从仓库根目录启动 OpenCode。

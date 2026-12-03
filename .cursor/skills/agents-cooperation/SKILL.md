@@ -1,7 +1,7 @@
 ---
 name: agents-cooperation
 description: >-
-  多个 agent 做新需求或继续已有需求时对齐目标，避免各写各的。用户提出新需求、说「建一个协作块」，或要接着做一条已有需求时使用。协作块用固定字段，只写需求效果；技能里的示例都是参考，不能照抄。做法由写代码的 agent 写进 git 提交说明和必要注释。提交作者写 agent 自己。参考了块时，提交末尾写 Cooperate-block: 编号。继续做时，若历史里有引用该块的提交，从最早一笔到最新一笔逐笔 git show，看清需求是怎么做成的，再往下写。扫块只看 [Valid]: true。修 bug、改文档、改注释、改格式时不要用。
+  多个 agent 做新需求或继续已有需求时对齐目标，避免各写各的。用户提出新需求、说「建一个协作块」，或要接着做一条已有需求时使用。协作块用固定字段，只写需求效果；技能里的示例都是参考，不能照抄。做法由写代码的 agent 写进 git 提交说明和必要注释。提交作者写 agent 自己。参考了块时，提交末尾写 Cooperate-block: 编号。继续做时，若历史里有引用该块的提交，先跑 coop-brief.sh 看全貌，再从最早一笔到最新一笔逐笔 git show，看清需求是怎么做成的，再往下写。扫块只看 [Valid]: true 且 [State]: open。完成后用 coop-close.sh 改成 done，取消用 coop-cancel.sh。修 bug、改文档、改注释、改格式时不要用。
 ---
 
 # 协作块
@@ -35,6 +35,7 @@ description: >-
 ```
 [Index]: 3
 [Valid]: true
+[State]: open
 [Author]: cursor-agent
 [Title]: 列表按关键字过滤
 [GitBranch]: main
@@ -44,20 +45,26 @@ description: >-
   过滤发生在本地已经加载的数据上，不要求重新请求。
 ```
 
-字段顺序固定：`Index`、`Valid`、`Author`、`Title`、`GitBranch`、`Comments`。字段名顶格写，冒号用半角 `:`。`[Comments]` 续行缩进两个空格。
+字段顺序固定：`Index`、`Valid`、`State`、`Author`、`Title`、`GitBranch`、`Comments`。字段名顶格写，冒号用半角 `:`。`[Comments]` 续行缩进两个空格。
 
 - `[Index]`：正整数，全目录唯一，不复用。用 `get-index.sh --next` 或 `coop-new-block.sh` 取号，不要手填。
-- `[Valid]`：只有 `true` 和 `false`。扫块时只看 `true`。`false` 的块不读正文。
+- `[Valid]`：只有 `true` 和 `false`。`false` 表示需求取消，扫描时不读正文。
+- `[State]`：`open`、`done`、`cancelled`。
+  - `open`：还没做或正在做。默认扫块只看这个状态。
+  - `done`：已经交付，保留供追溯，默认列表不再展示。
+  - `cancelled`：需求取消，必须同时是 `[Valid]: false`。
 - `[Author]`：写这个块的 agent 自己。在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。不要写用户的名字。后来改效果时，这里仍保留最初那个 agent。
 - `[Title]`：这条需求的一句话，方便后来者判断是不是它。
-- `[GitBranch]`：当前分支名。还没有就写 `null`。
+- `[GitBranch]`：建块时的当前分支名。还没有就写 `null`。
 - `[Comments]`：现在要达到的效果。效果变了就改成现在的文字，不要在下面追加变更记录。
+
+一条块现在还需要继续做，必须同时满足 `[Valid]: true` 和 `[State]: open`。默认的 `get-index.sh`、关键词搜索都只看这种块。`done` 的正文仍可用 `coop-find.sh --id` 追溯；`cancelled` 只提示已废弃。
 
 不要在 `[Comments]` 里顶格写 `[字段]:`，那会被看成下一块的开头。
 
 块放在仓库根目录的 `agents-cooperation/`。按主题分文件，文件名是这条需求所属主题的短名，建块时现定，例如 `search.md`、`auth.md`。一个文件可以有多块。主题名跟着当前仓库走，技能不规定叫什么。
 
-**块不能删除。** 需求取消时只把 `[Valid]` 改成 `false`，并在 `[Comments]` 第一行写明原因。删掉编号会让旧提交里的 `Cooperate-block` 对不上。
+**块不能删除。** 需求取消时只把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并在 `[Comments]` 第一行写明原因。删掉编号会让旧提交里的 `Cooperate-block` 对不上。旧块缺 `[State]` 时补一行 `[State]: open`，再按新格式处理。
 
 ## 新建一个需求
 
@@ -72,17 +79,33 @@ bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f search -t "�
 4. 再写代码。注释按下一节写，只写必要且正确的。
 5. 提交。格式见「提交说明」。
 
+## 完成或取消
+
+需求做完后，把状态改成 `done`，不要再手动改别的字段：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-close.sh 3
+```
+
+需求取消时不要删块，用脚本一次改好 `Valid`、`State` 和原因：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 3 "客户不再需要这个功能"
+```
+
+`coop-cancel.sh` 会把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并把原因写到 `[Comments]` 第一行。改完照样提交，并写 `Cooperate-block: 3`。
+
 ## 接手已有需求
 
 不要先自己设计一套。按这个顺序：
 
-1. 只列有效块，不要打开 `false` 的正文：
+1. 只列还需要做的块，不要打开 `done` 或 `false` 的正文：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/get-index.sh
 ```
 
-2. 需要正文时再按编号打印。废弃块只会告诉你「已废弃」，不会把正文打出来：
+2. 需要正文时再按编号打印。`done` 块仍可读；废弃块只会告诉你「已废弃」，不会把正文打出来：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/coop-find.sh --id 3
@@ -94,21 +117,48 @@ bash .cursor/skills/agents-cooperation/assets/coop-find.sh --id 3
 bash .cursor/skills/agents-cooperation/assets/coop-log.sh 3
 ```
 
-4. 如果列出了提交，就从第 1 笔看到最后一笔，一笔都不能跳。对每一笔先读提交说明，再看这一笔自己的 diff：
+4. 先跑一次交接摘要，建立全貌。它会给块正文、每笔提交的标题、提交说明和 diffstat：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-brief.sh 3
+```
+
+5. 如果列出了提交，就从第 1 笔看到最后一笔，一笔都不能跳。对每一笔先读提交说明，再看这一笔自己的 diff：
 
 ```bash
 git show -m --first-parent <这一笔的完整 hash>
 ```
 
-这给出的是这一笔相对它上一笔的改动。合并提交也看相对第一父提交的 diff，避免 diff 是空的。看完再执行下一笔。这样能看出需求是分几步做成的。不要只看最新一笔，也不要用第一笔到最后一笔的总 diff 代替逐笔查看，总 diff 把中间的改法盖住了。
+这给出的是这一笔相对它上一笔的改动。合并提交也看相对第一父提交的 diff，避免 diff 是空的。看完再执行下一笔。这样能看出需求是分几步做成的。不要只看最新一笔，也不要用第一笔到最后一笔的总 diff 代替逐笔查看，总 diff 把中间的改法盖住了。`coop-brief.sh` 只用来建立全貌，不能代替关键提交的完整 diff。
 
-5. 全部看完再写代码，沿着已有步骤往下做。下一步会和已有思路冲突时，先告诉用户差在哪，等用户选。效果变了才改 `[Comments]`。没有任何提交引用这块时，按协作块里的效果从零开始。
+6. 全部看完再写代码，沿着已有步骤往下做。下一步会和已有思路冲突时，先告诉用户差在哪，等用户选。效果变了才改 `[Comments]`。没有任何提交引用这块时，按协作块里的效果从零开始。
 
 提交前跑一次格式检查。它会拒绝「块被删掉」：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/coop-lint.sh
 ```
+
+## 钩子与自测
+
+每个克隆启用一次仓库钩子：
+
+```bash
+git config core.hooksPath .githooks
+```
+
+启用后：
+
+- `pre-commit` 会跑 `coop-lint.sh`，格式不对或删了块就提交不了。
+- `commit-msg` 会检查 `Cooperate-block: 编号` 是否顶格、是否在提交说明末尾、编号是否存在。
+
+改过脚本后跑一次自测。它在临时仓库里执行，不会碰当前工作区：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
+```
+
+CI 也会跑 `coop-lint.sh` 和 `coop-selftest.sh`。
 
 ## 提交说明
 
@@ -150,5 +200,9 @@ git commit --author="cursor-agent <cursor-agent@local>"
  * @retval: 1 留在列表里；0 隐藏。调用方据此重画列表
  */
 ```
+
+## OpenCode
+
+仓库根目录的 `opencode.json` 把 `.cursor/skills` 注册给 OpenCode。从仓库根目录启动 OpenCode，就能加载这个技能。技能里的命令仍使用 `.cursor/...` 路径。
 
 完整参考样例见 [references/example.md](references/example.md)。那个文件里的需求内容同样是举例，不要抄进仓库。

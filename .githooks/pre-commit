@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# 提交前检查协作块格式。每个克隆执行一次：
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+lint="$root/.cursor/skills/agents-cooperation/assets/coop-lint.sh"
+[[ -f "$lint" ]] || exit 0
+exec bash "$lint" -q

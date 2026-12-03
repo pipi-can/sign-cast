@@ -9,6 +9,7 @@
 ```
 [Index]: 3
 [Valid]: true
+[State]: open
 [Author]: cursor-agent
 [Title]: 列表按关键字过滤
 [GitBranch]: main
@@ -20,16 +21,19 @@
 
 `[Author]` 写建块的那个 agent。OpenCode 建的块就写 `opencode-agent`。`[Comments]` 只写效果。
 
-需求取消时不删这块，改成：
+需求做完后，用 `coop-close.sh 3` 把 `[State]` 改成 `done`。块仍然保留，正文可以用 `coop-find.sh --id 3` 追溯，但 `get-index.sh` 默认不再列出它。
+
+需求取消时不删这块，用 `coop-cancel.sh 3 "客户不再需要这个功能"`，会改成：
 
 ```
 [Index]: 3
 [Valid]: false
+[State]: cancelled
 [Author]: cursor-agent
 [Title]: 列表按关键字过滤
 [GitBranch]: main
 [Comments]:
-  用户取消了这条需求。下面的效果不再作为依据。
+  [已取消] 客户不再需要这个功能
   用户在搜索框输入关键字后，列表只保留标题或正文里包含该关键字的条目。
 ```
 
@@ -48,4 +52,23 @@ feat: 在已加载列表上按关键字过滤条目
 Cooperate-block: 3
 ```
 
-下一次接手的 agent 先跑 `get-index.sh` 看有效块，再用 `coop-log.sh 3` 把引用了这块的提交从早到晚列出来。有提交的话，从第 1 笔到最后一笔逐笔执行 `git show -m --first-parent <hash>`，读完每一笔的说明和 diff，再写后续代码。
+下一次接手的 agent 先跑 `get-index.sh` 看有效块，再用 `coop-log.sh 3` 把引用了这块的提交从早到晚列出来。有提交的话，先跑 `coop-brief.sh 3` 看块正文、提交说明和 diffstat，然后从第 1 笔到最后一笔逐笔执行 `git show -m --first-parent <hash>`，读完每一笔的说明和 diff，再写后续代码。`coop-brief.sh` 不能代替关键提交的完整 diff。
+
+## 完成与取消
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-close.sh 3
+bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 4 "需求取消的原因"
+```
+
+两个脚本只改 `[State]`、`[Valid]` 和取消原因，不动需求效果正文。改完仍然要提交，并在提交说明末尾写对应的 `Cooperate-block: 编号`。
+
+## 钩子
+
+每个克隆执行一次：
+
+```bash
+git config core.hooksPath .githooks
+```
+
+之后 `pre-commit` 会检查块格式，`commit-msg` 会检查 `Cooperate-block` 是否在末尾、编号是否存在。脚本改动后跑 `coop-selftest.sh`。

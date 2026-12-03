@@ -1,0 +1,8 @@
+# 脚本和钩子必须在 Linux / Git Bash 下按 LF 执行，避免 Windows 检出后 shebang 失效。
+*.sh text eol=lf
+.githooks/* text eol=lf
+.cursor/skills/**/*.sh text eol=lf
+
+# 协作块是给脚本解析的 Markdown，统一 LF，CRLF 由脚本兼容但不要主动产生。
+agents-cooperation/*.md text eol=lf
+agents-cooperation/**/*.md text eol=lf

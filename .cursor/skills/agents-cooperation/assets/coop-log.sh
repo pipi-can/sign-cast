@@ -6,7 +6,7 @@
 
 # 帮助信息要能在仓库外打印，所以先于 source。source 会因为不在仓库里退出。
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  sed -n '2,6p' "$0"
+  sed -n '2,5p' "$0"
   exit 0
 fi
 
@@ -22,18 +22,15 @@ if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
   exit 0
 fi
 
-# --all 连其他分支一起看。--reverse 让最早的提交排在第 1 笔。
-# 行尾允许空白，避免编号 3 匹配到 30。
-pattern='^Cooperate-block: '"${id}"'[[:space:]]*$'
-if ! log_out="$(git log --all --reverse --extended-regexp --grep="$pattern" --format='%H%x09%s')"; then
+if ! log_out="$(coop_commit_rows "$id")"; then
   printf 'git log 失败，没能列出引用协作块 %s 的提交。\n' "$id" >&2
   exit 1
 fi
 
 lines=()
-while IFS= read -r line; do
-  [[ -z "$line" ]] && continue
-  lines+=("$line")
+while IFS=$'\t' read -r sha subject; do
+  [[ -z "$sha" ]] && continue
+  lines+=("$sha"$'\t'"$subject")
 done <<< "$log_out"
 
 if (( ${#lines[@]} == 0 )); then
@@ -50,7 +47,7 @@ for line in "${lines[@]}"; do
   n=$(( n + 1 ))
 done
 
-printf '\n从第 1 笔开始，逐笔执行：\n'
+printf '\n先跑 coop-brief.sh %s 看全貌；然后从第 1 笔开始，逐笔执行：\n' "$id"
 printf '  git show -m --first-parent <上面的完整 hash>\n'
 printf '读完这一笔的提交说明和 diff，再看下一笔。\n'
 printf '不要只看最新一笔，也不要用第一笔到最后一笔的总 diff 代替逐笔查看。\n'

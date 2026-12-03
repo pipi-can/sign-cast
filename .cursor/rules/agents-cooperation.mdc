@@ -9,6 +9,8 @@ alwaysApply: true
 
 修 bug、改文档、改注释、改格式、改文案，不要用这个技能。
 
-用的时候记住：技能里的块内容是参考样例，不要照抄。协作块只写需求效果。只看 `[Valid]: true` 的块，`false` 的不读。块不能删除，只能把 `[Valid]` 改成 `false`。写代码的 agent 就是程序员，提交作者写它自己（`cursor-agent` 或 `opencode-agent`）。提交第一行用 `feat`、`fix` 这类前缀，正文写思路；参考了块就在末尾写 `Cooperate-block: 编号`。
+用的时候记住：技能里的块内容是参考样例，不要照抄。协作块只写需求效果。只看 `[Valid]: true` 且 `[State]: open` 的块；`done` 默认不列，`false` 不读正文。块不能删除，只能取消。完成后用 `coop-close.sh` 标 `done`，取消用 `coop-cancel.sh` 改成 `cancelled`。写代码的 agent 就是程序员，提交作者写它自己（`cursor-agent` 或 `opencode-agent`）。提交第一行用 `feat`、`fix` 这类前缀，正文写思路；参考了块就在末尾写 `Cooperate-block: 编号`。
 
-继续做已有需求时，先找出引用该块的提交。有的话，从最早一笔到最新一笔逐笔 `git show -m --first-parent`，看清需求是怎么做成的，再往下写。不要只看最新一笔。
+继续做已有需求时，先找出引用该块的提交。有的话，先跑 `coop-brief.sh` 看全貌，再从最早一笔到最新一笔逐笔 `git show -m --first-parent`，看清需求是怎么做成的，再往下写。不要只看最新一笔。
+
+每个克隆执行一次 `git config core.hooksPath .githooks`。提交前会检查块格式和提交说明里的 `Cooperate-block`。

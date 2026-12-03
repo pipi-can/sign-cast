@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 追加一个新协作块。只创建，不改已有块。编号自动加一。
+# @brief: 追加一个新协作块（State 固定为 open）。只创建，不改已有块。编号自动加一。
 # @param: -f  主题短名，不含 .md，例如 search。文件写到 agents-cooperation/<主题>.md
 #         主题跟着当前仓库走，不固定成某个工程的目录名
 # @param: -t  需求标题。写这条需求自己的标题，不要照抄技能里的参考样例
@@ -91,6 +91,7 @@ fi
 {
   printf '\n[Index]: %s\n' "$idx"
   printf '[Valid]: true\n'
+  printf '[State]: open\n'
   printf '[Author]: %s\n' "$author"
   printf '[Title]: %s\n' "$title"
   printf '[GitBranch]: %s\n' "$branch"
@@ -102,4 +103,5 @@ printf '已新建协作块 #%s\n' "$idx"
 printf '  文件: %s\n' "$file"
 printf '  作者: %s\n' "$author"
 printf '下一步：把 [Comments] 换成这条需求的效果，再写代码。\n'
+printf '完成后运行 coop-close.sh %s 把 [State] 改成 done。\n' "$idx"
 printf '提交第一行用 feat 或 fix，正文写思路，末尾写 Cooperate-block: %s\n' "$idx"

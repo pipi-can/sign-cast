@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# 提交说明里写了 Cooperate-block 时，检查它是否在末尾、编号是否存在。
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+check="$root/.cursor/skills/agents-cooperation/assets/coop-check-commit-msg.sh"
+[[ -f "$check" ]] || exit 0
+exec bash "$check" "$1"

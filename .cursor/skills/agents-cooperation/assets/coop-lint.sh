@@ -5,7 +5,7 @@
 
 # 帮助信息要能在仓库外打印，所以先于 source。source 会因为不在仓库里退出。
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  sed -n '2,5p' "$0"
+  sed -n '2,4p' "$0"
   exit 0
 fi
 
@@ -50,16 +50,28 @@ fi
 
 while IFS= read -r row; do
   [[ -z "$row" ]] && continue
-  IFS="$COOP_SEP" read -r file idx valid author title branch _ <<<"$row"
+  IFS="$COOP_SEP" read -r file idx valid state author title branch _ <<<"$row"
   blocks=$(( blocks + 1 ))
   where="[Index ${idx:-无}] $file"
   [[ -n "$author" ]] || fail "$where: 缺 [Author]"
   [[ -n "$title" ]] || fail "$where: 缺 [Title]"
+  [[ -n "$branch" ]] || fail "$where: 缺 [GitBranch]，还没有分支时写 null"
   case "$valid" in
     true|false) ;;
     "") fail "$where: 缺 [Valid]" ;;
     *)  fail "$where: [Valid] 只能是 true 或 false，实际是 '$valid'" ;;
   esac
+  case "$state" in
+    open|done|cancelled) ;;
+    "") fail "$where: 缺 [State]，补 open、done 或 cancelled" ;;
+    *)  fail "$where: [State] 只能是 open、done 或 cancelled，实际是 '$state'" ;;
+  esac
+  if [[ "$valid" == "true" && "$state" == "cancelled" ]]; then
+    fail "$where: [Valid]=true 时 [State] 不能是 cancelled"
+  fi
+  if [[ "$valid" == "false" && -n "$state" && "$state" != "cancelled" ]]; then
+    fail "$where: [Valid]=false 时 [State] 必须是 cancelled"
+  fi
   if [[ -z "$idx" ]]; then
     fail "$where: 缺 [Index]"
   elif [[ ! "$idx" =~ ^[1-9][0-9]*$ ]]; then
@@ -79,7 +91,7 @@ done < <(coop_scan_rows)
 declare -A seen=()
 while IFS= read -r row; do
   [[ -z "$row" ]] && continue
-  IFS="$COOP_SEP" read -r file idx _v _a _t _b <<<"$row"
+  IFS="$COOP_SEP" read -r file idx _v _s _a _t _b <<<"$row"
   [[ "$idx" =~ ^[0-9]+$ ]] || continue
   if [[ -n "${seen[$idx]:-}" ]]; then
     fail "编号 $idx 重复：$file 和 ${seen[$idx]}"
@@ -117,10 +129,11 @@ while IFS= read -r -d '' f; do
       rank = 0
       if      (name == "index")     rank = 1
       else if (name == "valid")     rank = 2
-      else if (name == "author")    rank = 3
-      else if (name == "title")     rank = 4
-      else if (name == "gitbranch") rank = 5
-      else if (name == "comments")  rank = 6
+      else if (name == "state")     rank = 3
+      else if (name == "author")    rank = 4
+      else if (name == "title")     rank = 5
+      else if (name == "gitbranch") rank = 6
+      else if (name == "comments")  rank = 7
       else next
       if (open && rank <= lastrank) flush()
       open = 1; lastrank = rank
