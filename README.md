@@ -83,14 +83,123 @@ sign-cast/
 └── README.md
 ```
 
-## 开发协作
+## 仓库现状
 
-多个 agent 交接时用 `.cursor/skills/agents-cooperation`。需求块放在 `agents-cooperation/`，只写效果；代码做法写在提交说明里，并用 `Cooperate-block: 编号` 追溯。做完用 `coop-close.sh` 标 `done`，取消用 `coop-cancel.sh`。
+当前仓库先放项目说明、协作技能和 CI 配置，`device/`、`server/`、`client/`、`protocol/` 的源码还没加入。下面先写克隆后必须完成的协作环境步骤；三端代码加入后，再在对应目录补构建和运行说明。
 
-每个克隆启用一次仓库钩子：
+## 克隆后先做
+
+### 1. 克隆并进入仓库
+
+```bash
+git clone git@github.com:pipi-can/sign-cast.git
+cd sign-cast
+```
+
+Windows 上用 Git Bash 执行下面的命令。需要 Git 和 Git Bash（或 Linux/macOS 的 Bash 4+）；脚本使用常见的 `find`、`awk`、`sed`、`grep`，不依赖 Python 或 Node。
+
+### 2. 每个克隆启用一次钩子
 
 ```bash
 git config core.hooksPath .githooks
+git config --get core.hooksPath
 ```
 
-启用后提交前会检查块格式，提交说明里的 `Cooperate-block` 也会校验。OpenCode 通过根目录的 `opencode.json` 发现这个技能，请从仓库根目录启动 OpenCode。
+最后一条应输出 `.githooks`。这条配置只对当前克隆生效，不会提交到仓库。
+
+启用后：
+
+- `pre-commit` 会在提交前跑 `coop-lint.sh`，检查协作块格式、占位符和删除。
+- `commit-msg` 会检查 `Cooperate-block: 编号` 是否顶格、是否在提交说明末尾、编号是否存在。
+
+### 3. 验证协作脚本
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-lint.sh -q
+bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
+```
+
+还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。CI 也会执行同样两条命令。
+
+### 4. 选择编辑器或 agent
+
+- **Cursor**：打开仓库根目录，`.cursor/rules` 和 `.cursor/skills` 自动生效。
+- **OpenCode**：从仓库根目录启动。根目录的 `opencode.json` 把 `.cursor/skills` 注册为技能目录，技能 ID 是 `agents-cooperation`。刚克隆或改过配置后，重启一次 OpenCode。
+- 不要从子目录启动 OpenCode。`skills` 是相对当前工作目录解析的，从子目录启动会找不到技能。
+
+### 5. 新建一个需求
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f 主题 -t "需求标题" -a opencode-agent
+```
+
+`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `agents-cooperation/`。建好后把 `[Comments]` 里的占位符换成这条需求要达到的效果，再写代码。
+
+需求做完后把状态改成 `done`：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-close.sh 编号
+```
+
+需求取消时不要删块：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 编号 "取消原因"
+```
+
+`coop-cancel.sh` 会把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并把原因写到 `[Comments]` 第一行。
+
+### 6. 接手已有需求
+
+先只列还需要做的块：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/get-index.sh
+```
+
+需要正文时按编号打印。`done` 块仍可追溯，废弃块不会展示正文：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-find.sh --id 编号
+```
+
+列出引用了这块的提交，并先看交接摘要：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-log.sh 编号
+bash .cursor/skills/agents-cooperation/assets/coop-brief.sh 编号
+```
+
+`coop-brief.sh` 只用来建立全貌，不能代替完整 diff。对每一笔提交仍要执行：
+
+```bash
+git show -m --first-parent <这一笔的完整 hash>
+```
+
+从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。
+
+### 7. 提交约定
+
+提交作者写 agent 自己，不要写成用户，也不要改全局 Git 配置：
+
+```bash
+git commit --author="cursor-agent <cursor-agent@local>"
+git commit --author="opencode-agent <opencode-agent@local>"
+```
+
+第一行是类型加一句专业说明，类型用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`。正文写清实现思路：怎么做的、为什么这样。参考了协作块时，在提交说明末尾写：
+
+```text
+Cooperate-block: 3
+Cooperate-block: 4
+```
+
+修 bug、改文档、改注释、改格式、改文案时不要建协作块；只有新需求或继续已有需求时才用。
+
+### 8. 常见问题
+
+- **提交时钩子没跑**：检查 `git config --get core.hooksPath` 是否输出 `.githooks`，并确认 `.githooks/pre-commit`、`.githooks/commit-msg` 有执行权限。
+- **脚本提示不在 git 仓库里**：在仓库内部执行，脚本用 `git rev-parse` 定位根目录。
+- **OpenCode 里看不到技能**：从仓库根目录启动，并确认根目录有 `opencode.json`；改完后重启 OpenCode。
+- **Windows 检出后脚本跑不起来**：`.gitattributes` 已把脚本固定为 LF。如果旧工作区已经有 CRLF，执行一次 `git add --renormalize .` 再提交。
+- **确实要跳过钩子**：可以执行 `git commit --no-verify`，但不建议；跳过后的协作块和追溯链要自己保证正确。
