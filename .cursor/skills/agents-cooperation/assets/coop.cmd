@@ -23,7 +23,7 @@ if not defined BASH (
 
 if "%~1"=="" (
   echo 用法: coop.cmd ^<命令^> [参数...]
-  echo 命令: index find new close cancel log brief lint selftest check-msg
+  echo 命令: index find new close cancel log brief lint selftest check-msg history done
   echo 例:   coop.cmd lint
   exit /b 2
 )
@@ -43,10 +43,14 @@ if /I "%CMD%"=="brief"     set "SCRIPT=coop-brief.sh"
 if /I "%CMD%"=="lint"      set "SCRIPT=coop-lint.sh"
 if /I "%CMD%"=="selftest"  set "SCRIPT=coop-selftest.sh"
 if /I "%CMD%"=="check-msg" set "SCRIPT=coop-check-commit-msg.sh"
+if /I "%CMD%"=="history"   set "SCRIPT=coop-check-history.sh"
+if /I "%CMD%"=="check-history" set "SCRIPT=coop-check-history.sh"
+if /I "%CMD%"=="done"      set "SCRIPT=coop-check-done.sh"
+if /I "%CMD%"=="check-done" set "SCRIPT=coop-check-done.sh"
 
 if not defined SCRIPT (
   echo 未知命令: %CMD% 1>&2
-  echo 命令: index find new close cancel log brief lint selftest check-msg 1>&2
+  echo 命令: index find new close cancel log brief lint selftest check-msg history done 1>&2
   exit /b 2
 )
 

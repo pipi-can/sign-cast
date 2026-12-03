@@ -12,18 +12,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: 检查协作块格式
         run: bash .cursor/skills/agents-cooperation/assets/coop-lint.sh
       - name: 运行脚本自测
         run: bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
+      - name: 检查提交说明里的 Cooperate-block
+        run: bash .cursor/skills/agents-cooperation/assets/coop-check-history.sh
+      - name: 检查 done 块是否有引用提交
+        run: bash .cursor/skills/agents-cooperation/assets/coop-check-done.sh
 
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: 检查协作块格式（Windows）
         shell: cmd
         run: .\.cursor\skills\agents-cooperation\assets\coop.cmd lint
       - name: 运行脚本自测（Windows）
         shell: cmd
         run: .\.cursor\skills\agents-cooperation\assets\coop.cmd selftest
+      - name: 检查提交说明（Windows）
+        shell: cmd
+        run: .\.cursor\skills\agents-cooperation\assets\coop.cmd history
+      - name: 检查 done 块（Windows）
+        shell: cmd
+        run: .\.cursor\skills\agents-cooperation\assets\coop.cmd done

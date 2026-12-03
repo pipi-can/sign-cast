@@ -119,7 +119,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-lint.sh -q
 bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 ```
 
-还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。CI 会在 Linux 和 Windows 上各跑一遍。
+还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。CI 会在 Linux 和 Windows 上各跑一遍：协作块格式、脚本自测、提交说明里的 `Cooperate-block`，以及每个 `done` 块是否至少有一笔引用提交。
 
 ### 4. 选择编辑器或 agent
 
@@ -136,10 +136,12 @@ Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash
 ```bat
 .\.cursor\skills\agents-cooperation\assets\coop.cmd lint
 .\.cursor\skills\agents-cooperation\assets\coop.cmd selftest
+.\.cursor\skills\agents-cooperation\assets\coop.cmd history
+.\.cursor\skills\agents-cooperation\assets\coop.cmd done
 .\.cursor\skills\agents-cooperation\assets\coop.cmd index
 ```
 
-`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`。
+`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`。
 
 如果已经是在 Git Bash 里，继续用文档里的 `bash .cursor/...` 即可。PowerShell 里也可以显式调用：
 

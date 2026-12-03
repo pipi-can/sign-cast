@@ -38,7 +38,7 @@ Windows 上用 Git for Windows 自带的 Git Bash。命令行示例里的 `bash 
 .\.cursor\skills\agents-cooperation\assets\coop.cmd index
 ```
 
-子命令对应：`index` 是 `get-index.sh`，`find` 是 `coop-find.sh`，`new` 是 `coop-new-block.sh`，`close` 是 `coop-close.sh`，`cancel` 是 `coop-cancel.sh`，`log` 是 `coop-log.sh`，`brief` 是 `coop-brief.sh`，`lint` 是 `coop-lint.sh`，`selftest` 是 `coop-selftest.sh`，`check-msg` 是 `coop-check-commit-msg.sh`。
+子命令对应：`index` 是 `get-index.sh`，`find` 是 `coop-find.sh`，`new` 是 `coop-new-block.sh`，`close` 是 `coop-close.sh`，`cancel` 是 `coop-cancel.sh`，`log` 是 `coop-log.sh`，`brief` 是 `coop-brief.sh`，`lint` 是 `coop-lint.sh`，`selftest` 是 `coop-selftest.sh`，`check-msg` 是 `coop-check-commit-msg.sh`，`history` 是 `coop-check-history.sh`，`done` 是 `coop-check-done.sh`。
 
 也可以显式调用 `C:\Program Files\Git\bin\bash.exe`。不要把 `bash` 留给 WSL；WSL 和 Git Bash 的路径、换行和 Git 配置不同。钩子由 Git for Windows 自带的 `sh.exe` 执行，脚本和钩子由 `.gitattributes` 固定为 LF。
 
@@ -172,7 +172,7 @@ git config core.hooksPath .githooks
 bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 ```
 
-CI 也会跑 `coop-lint.sh` 和 `coop-selftest.sh`。
+CI 还会跑 `coop-check-history.sh` 和 `coop-check-done.sh`，检查真实提交说明里的 `Cooperate-block`，以及每个 `done` 块是否至少有一笔引用提交。
 
 ## 提交说明
 

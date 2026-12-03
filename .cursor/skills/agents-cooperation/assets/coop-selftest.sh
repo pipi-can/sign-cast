@@ -159,7 +159,17 @@ assert_contains "$WORK/out" "引用协作块 1" "brief 输出引用统计"
 assert_contains "$WORK/out" "实现块 1 的过滤" "brief 输出提交标题"
 assert_contains "$WORK/out" "detail.txt" "brief 输出 diffstat"
 
-printf '\n== 9. BOM、CRLF 与围栏 ==\n'
+printf '\n== 9. 提交历史与 done 引用 ==\n'
+run_ok "检查提交历史" bash "$ASSETS/coop-check-history.sh" HEAD
+assert_contains "$WORK/out" "通过" "history 检查通过"
+run_ok "检查 done 块引用" bash "$ASSETS/coop-check-done.sh"
+assert_contains "$WORK/out" "通过：1 个 done 块" "done 块有引用提交"
+git commit --allow-empty -q -m "feat: 坏历史" -m "Cooperate-block: 999"
+run_fail "history 拒绝坏 trailer" bash "$ASSETS/coop-check-history.sh" HEAD
+assert_contains "$WORK/err" "999" "history 报出坏编号"
+git reset --hard -q HEAD~1
+
+printf '\n== 10. BOM、CRLF 与围栏 ==\n'
 {
   printf '\xef\xbb\xbf# 边界\n\r\n'
   printf '```text\r\n'
@@ -173,6 +183,13 @@ assert_not_contains "$WORK/out" "#99" "围栏里的编号 99 被忽略"
 run_ok "边界块 lint 通过" bash "$ASSETS/coop-lint.sh" -q
 run_ok "get-index --next 跳过围栏编号" bash "$ASSETS/get-index.sh" --next
 assert_contains "$WORK/out" "4" "下一个编号是 4"
+
+printf '\n== 11. done 块必须有引用提交 ==\n'
+run_ok "新建块 4" bash "$ASSETS/coop-new-block.sh" -f temp -t "未提交的完成" -a test-agent
+fill_comments "agents-cooperation/temp.md" "这条只标 done，不提交。"
+run_ok "关闭块 4" bash "$ASSETS/coop-close.sh" 4
+run_fail "done 无引用提交应失败" bash "$ASSETS/coop-check-done.sh"
+assert_contains "$WORK/out" "#4" "done 检查报出块 4"
 
 printf '\n== 结果 ==\n'
 if (( fail > 0 )); then
