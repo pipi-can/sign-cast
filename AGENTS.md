@@ -25,7 +25,8 @@
 - 三端：i.MX6ULL 嵌入式终端、阿里云 Linux 服务端、Windows Qt 管理端。
 
 <!-- ponytail 六个技能在 .cursor/skills，正文保持上游原文，不替代本文件的项目规则。 -->
-当前仓库有项目说明、`.cursor/skills` 里的协作技能、frontend-design、ponytail 六个技能和 CI 配置；`device/`、`server/`、`client/`、`protocol/` 的源码还没加入。不要假设某个功能已经存在，先看代码和提交历史。
+<!-- 三端空目录在 src/ 下，不在仓库根目录。protocol 仍然还没建。 -->
+当前仓库有项目说明、`.cursor/skills` 里的技能、CI 配置，以及 `src/device`、`src/client`、`src/server` 三个空目录。三端源码和 `protocol/` 还没加入。不要假设某个功能已经存在，先看代码和提交历史。
 
 任务书之外的论文材料（开题报告、英文翻译、说明书）不放进这个代码仓库，除非用户明确要求。
 
@@ -97,12 +98,13 @@
 sign-cast/
 ├── AGENTS.md
 ├── README.md
-├── device/
-│   ├── agent/          # 后台进程，C11
-│   ├── display/        # 显示/触摸/背光进程，C++17，不依赖 Qt
-│   └── common/         # 设备端共享代码（协议、日志、配置）
-├── server/             # C++17，epoll + JSON Lines + SQLite
-├── client/             # Qt 6 + C++17，Windows 管理端
+├── src/
+│   ├── device/         # 设备端。计划再分 agent/、display/、common/，目前是空目录
+│   │   ├── agent/      # 后台进程，C11
+│   │   ├── display/    # 显示/触摸/背光进程，C++17，不依赖 Qt
+│   │   └── common/     # 设备端共享代码（协议、日志、配置）
+│   ├── server/         # C++17，epoll + JSON Lines + SQLite。目前是空目录
+│   └── client/         # Qt 6 + C++17，Windows 管理端。目前是空目录
 ├── protocol/           # 三端共用的消息格式、schema、测试
 ├── tools/              # 设备模拟器、固件打包、压测脚本
 └── docs/               # 运行、部署、验收和设计说明
@@ -182,10 +184,10 @@ sign-cast/
 目标构建命令（代码落地后以实际文件为准，不要凭空声称已通过）：
 
 ```bash
-make -C server
-make -C device/agent
-make -C device/display
-cmake -S client -B client/build && cmake --build client/build
+make -C src/server
+make -C src/device/agent
+make -C src/device/display
+cmake -S src/client -B src/client/build && cmake --build src/client/build
 python3 tools/device_simulator.py --host 127.0.0.1 --port 8000 --count 5
 ```
 
@@ -230,10 +232,10 @@ CI 至少应覆盖：
 仓库现在没有三端源码。第一个可执行目标：
 
 1. 在 `protocol/` 定义 v1 消息信封和注册、心跳、设备列表、内容推送、定时任务、截屏、OTA、点击上报的 schema。
-2. 建 `server/` 骨架，能监听端口、按行解析 JSON、处理注册和心跳。
+2. 建 `src/server/` 骨架，能监听端口、按行解析 JSON、处理注册和心跳。
 3. 建 `tools/device_simulator.py`，能模拟多台设备注册和心跳。
-4. 建 `device/agent` 和 `device/display` 的主机可编译骨架。
-5. 建 `client/` 的 Qt 工程骨架。
+4. 建 `src/device/agent` 和 `src/device/display` 的主机可编译骨架。
+5. 建 `src/client/` 的 Qt 工程骨架。
 6. 把这些构建和冒烟测试接进 CI。
 
 ## 11. 需要确认的决策
