@@ -24,7 +24,8 @@
 - 目标场景：商场、酒店、医院等场所的广告屏、信息发布屏。
 - 三端：i.MX6ULL 嵌入式终端、阿里云 Linux 服务端、Windows Qt 管理端。
 
-当前仓库只有项目说明、协作技能和 CI 配置；`device/`、`server/`、`client/`、`protocol/` 的源码还没加入。不要假设某个功能已经存在，先看代码和提交历史。
+<!-- ponytail 六个技能在 .cursor/skills，正文保持上游原文，不替代本文件的项目规则。 -->
+当前仓库有项目说明、`.cursor/skills` 里的协作技能、frontend-design、ponytail 六个技能和 CI 配置；`device/`、`server/`、`client/`、`protocol/` 的源码还没加入。不要假设某个功能已经存在，先看代码和提交历史。
 
 任务书之外的论文材料（开题报告、英文翻译、说明书）不放进这个代码仓库，除非用户明确要求。
 
@@ -199,6 +200,8 @@ CI 至少应覆盖：
 ## 8. 工程规则
 
 - 新需求或继续已有需求时，使用 `.cursor/skills/agents-cooperation` 的协作块流程。
+<!-- ponytail 只要求改动尽量小。本仓库的中文注释和协作块规则仍然要遵守。 -->
+- `.cursor/skills` 里的 `ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help` 按各自 `SKILL.md` 使用。写本仓库代码时，下面的中文注释要求和协作块规则仍然有效。
 - 修 bug、改文档、改注释、改格式、改构建工具时，不建协作块。
 - 提交作者写 agent 自己：`cursor-agent` 或 `opencode-agent`，不要写成用户。
 - 提交说明第一行用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`，正文写清思路。

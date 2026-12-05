@@ -123,7 +123,8 @@ sign-cast/
 
 ## 仓库现状
 
-当前仓库先放项目说明、`AGENTS.md`、协作技能和 CI 配置，`device/`、`server/`、`client/`、`protocol/` 的源码还没加入。下面先写克隆后必须完成的协作环境步骤；三端代码加入后，再在对应目录补构建和运行说明。
+<!-- ponytail 六个技能已放进 .cursor/skills，和协作技能、frontend-design 放在一起。三端源码仍然还没加入。 -->
+当前仓库先放项目说明、`AGENTS.md`、`.cursor/skills` 里的技能和 CI 配置，`device/`、`server/`、`client/`、`protocol/` 的源码还没加入。下面先写克隆后必须完成的协作环境步骤；三端代码加入后，再在对应目录补构建和运行说明。
 
 ## 克隆后先做
 
@@ -162,7 +163,8 @@ bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 ### 4. 选择编辑器或 agent
 
 - **Cursor**：打开仓库根目录，`.cursor/rules` 和 `.cursor/skills` 自动生效；`AGENTS.md` 作为项目说明补充。
-- **OpenCode**：从仓库根目录启动。OpenCode 会读取根目录的 `AGENTS.md`；`opencode.json` 把 `.cursor/skills` 注册为技能目录，技能 ID 是 `agents-cooperation`。刚克隆或改过配置后，重启一次 OpenCode。
+<!-- 技能目录没变，仍是 opencode.json 里的 .cursor/skills。这里补上新增的技能 ID，避免只写 agents-cooperation。 -->
+- **OpenCode**：从仓库根目录启动。OpenCode 会读取根目录的 `AGENTS.md`；`opencode.json` 把 `.cursor/skills` 注册为技能目录。技能 ID 有 `agents-cooperation`、`frontend-design`，以及 `ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help`。刚克隆或改过配置后，重启一次 OpenCode。
 - 不要从子目录启动 OpenCode。`skills` 是相对当前工作目录解析的，从子目录启动会找不到技能。
 
 ### 5. Windows 环境
