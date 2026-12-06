@@ -1,0 +1,8 @@
+# 编译产物和测试临时文件，不提交。
+build/
+compile_commands.json
+*.o
+*.obj
+*.exe
+__pycache__/
+json_line_test.conf

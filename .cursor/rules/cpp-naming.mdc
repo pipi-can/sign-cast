@@ -1,0 +1,15 @@
+---
+description: C++ 命名。私有成员用 m_ 前缀，驼峰名字要能看懂。
+globs: src/**/*.{h,cpp}
+alwaysApply: false
+---
+
+# C++ 命名
+
+只约束 C++。`src/protocol` 和 `src/device/agent` 是 C，继续用下划线，不要改成驼峰。
+
+- 类型用大驼峰，名字要能看懂。`TcpListener`，不要 `TL`。
+- 函数、参数、局部变量用小驼峰，名字要能看懂。`fileDescriptor`、`byteCount`，不要 `fd`、`n`、`rc`、`tmp`。
+- 私有成员用 `m_` 加小驼峰。`m_port`、`m_fileDescriptor`。不要 `port_` 这种下划线后缀。
+- 布尔量用能看出真假的词，例如 `m_readingStdin`。
+- 标准库、系统调用和已有的 C 接口保持原样，例如 `errno`、`argv`、`json_exchange_new`。

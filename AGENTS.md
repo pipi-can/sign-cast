@@ -25,8 +25,8 @@
 - 三端：i.MX6ULL 嵌入式终端、阿里云 Linux 服务端、Windows Qt 管理端。
 
 <!-- ponytail 六个技能在 .cursor/skills，正文保持上游原文，不替代本文件的项目规则。 -->
-<!-- 三端空目录在 src/ 下，不在仓库根目录。protocol 仍然还没建。 -->
-当前仓库有项目说明、`.cursor/skills` 里的技能、CI 配置，以及 `src/device`、`src/client`、`src/server` 三个空目录。三端源码和 `protocol/` 还没加入。不要假设某个功能已经存在，先看代码和提交历史。
+<!-- 协作块 3 已有服务端和设备后台的一行 JSON 收发。显示进程、管理端、协议信封还没有。 -->
+当前仓库有项目说明、技能、CI，以及服务端和设备后台的一行 JSON 收发。`src/client/` 仍是空目录。不要假设注册、心跳、素材或屏幕显示已经存在，先看代码和提交历史。
 
 任务书之外的论文材料（开题报告、英文翻译、说明书）不放进这个代码仓库，除非用户明确要求。
 
@@ -99,13 +99,14 @@ sign-cast/
 ├── AGENTS.md
 ├── README.md
 ├── src/
-│   ├── device/         # 设备端。计划再分 agent/、display/、common/，目前是空目录
-│   │   ├── agent/      # 后台进程，C11
-│   │   ├── display/    # 显示/触摸/背光进程，C++17，不依赖 Qt
-│   │   └── common/     # 设备端共享代码（协议、日志、配置）
-│   ├── server/         # C++17，epoll + JSON Lines + SQLite。目前是空目录
-│   └── client/         # Qt 6 + C++17，Windows 管理端。目前是空目录
-├── protocol/           # 三端共用的消息格式、schema、测试
+│   ├── device/         # 设备端。agent/ 已能收发一行 JSON；display/、common/ 还没有。产物在 agent/build/
+│   │   ├── agent/      # 后台进程，C11。已实现协作块 3
+│   │   ├── display/    # 显示/触摸/背光进程，C++17，不依赖 Qt。还没有
+│   │   └── common/     # 设备端共享代码（日志、配置）。还没有
+│   ├── server/         # C++17，epoll + JSON Lines。产物在 server/build/
+│   ├── client/         # Qt 6 + C++17，Windows 管理端。目前是空目录。产物将来在 client/build/
+│   └── protocol/       # 三端共用的协议实现。格式说明仍在仓库根的 protocol/
+├── protocol/           # 消息格式说明。实现在 src/protocol/
 ├── tools/              # 设备模拟器、固件打包、压测脚本
 └── docs/               # 运行、部署、验收和设计说明
 ```
@@ -113,13 +114,16 @@ sign-cast/
 约束：
 
 - 不要再创建 `screen-fleet-pilot-*` 这类旧目录名。
-- 三端共用 `protocol/`，不要各自复制一份消息定义。
-- 构建产物、数据库、日志、固件包、截图、临时文件不提交。
+- 三端共用一份消息定义。格式说明放在仓库根的 `protocol/`，实现放在 `src/protocol/`，不要在服务端和设备端各写一份。
+- 每个可编译目录把产物放到自己的 `build/`，不要和源码混在一起，也不要提交。
+- 数据库、日志、固件包、截图、临时文件也不提交。
 - 不提交任务书 docx、个人信息、服务器密码、API Key。
 
 ## 5. 协议约束
 
 默认沿用原项目的 JSON Lines 思路，但要在 `protocol/` 中形成唯一规范。
+
+现在落地的只有协作块 3：格式说明是 `protocol/json_line.md`，实现是 `src/protocol/`。一行 JSON 的收发以那份说明为准。下面的信封、`cmd` 和 `*_ack` 还没写进代码，不要当成已经存在。
 
 - 一行一个 JSON 对象，以 `\n` 结尾，UTF-8。
 - 接收端必须处理粘包、半包和超长行；建议单行上限 1 MiB，超限断开并记录。
@@ -181,11 +185,20 @@ sign-cast/
 - 工具：Python 3。
 - 开发环境：Ubuntu 20.04、Linaro `arm-linux-gnueabihf` 工具链、Qt、SQLite。
 
-目标构建命令（代码落地后以实际文件为准，不要凭空声称已通过）：
+现在能在 Linux 上执行的命令：
 
 ```bash
+make -C src/protocol test
 make -C src/server
 make -C src/device/agent
+python3 tools/json_line_exchange_test.py
+```
+
+编译产物分别在 `src/protocol/build/`、`src/server/build/`、`src/device/agent/build/`。
+
+显示进程、管理端和设备模拟器还没有，下面这些先不要当成已经能跑：
+
+```bash
 make -C src/device/display
 cmake -S src/client -B src/client/build && cmake --build src/client/build
 python3 tools/device_simulator.py --host 127.0.0.1 --port 8000 --count 5
@@ -229,14 +242,14 @@ CI 至少应覆盖：
 
 ## 10. 当前起点
 
-仓库现在没有三端源码。第一个可执行目标：
+协作块 3 已经有代码：服务端按配置端口监听，设备后台按配置连上去，两边都能发一行 JSON 并收到回复。没连上，或收到的不是合法 JSON，发送方会看到失败。构建进了 `.github/workflows/build.yml`。
 
-1. 在 `protocol/` 定义 v1 消息信封和注册、心跳、设备列表、内容推送、定时任务、截屏、OTA、点击上报的 schema。
-2. 建 `src/server/` 骨架，能监听端口、按行解析 JSON、处理注册和心跳。
-3. 建 `tools/device_simulator.py`，能模拟多台设备注册和心跳。
-4. 建 `src/device/agent` 和 `src/device/display` 的主机可编译骨架。
-5. 建 `src/client/` 的 Qt 工程骨架。
-6. 把这些构建和冒烟测试接进 CI。
+还没有的部分：
+
+1. v1 消息信封，以及注册、心跳、设备列表、内容推送、定时任务、截屏、OTA、点击上报的 schema。
+2. 服务端的注册、心跳、SQLite。现在同时只留一台设备。
+3. `tools/device_simulator.py`。
+4. `src/device/display/` 和 `src/client/` 的 Qt 工程。`src/client/` 仍是空目录。
 
 ## 11. 需要确认的决策
 

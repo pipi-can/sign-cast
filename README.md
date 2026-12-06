@@ -55,7 +55,7 @@ Signcast 用三端解决这件事：
 
 ## 三段实现方式
 
-三端通过服务端交换 JSON 消息。管理端和开发板都只与服务端通信。共用的消息字段放在 `protocol/`，三端引用同一份格式，避免各自定义后对不上。
+三端通过服务端交换 JSON 消息。管理端和开发板都只与服务端通信。消息格式的说明放在 `protocol/`，实现放在 `src/protocol/`，三端编译同一份，避免各自定义后对不上。
 
 一次下发的路径是：管理端把素材和播放任务发给服务端，服务端转给目标设备，设备端下载到本地后再切换画面。观众点击后，设备端先在本地记一笔，网络可用时上报服务端；服务端汇总并生成兴趣建议，管理端再把结果展示出来。
 
@@ -113,20 +113,57 @@ Signcast 用三端解决这件事：
 sign-cast/
 ├── AGENTS.md     AI / 代码代理的开发说明
 ├── src/
-│   ├── device/   设备端，Linux，运行在 i.MX6ULL。目前是空目录
-│   ├── server/   服务端，Linux，运行在阿里云。目前是空目录
-│   └── client/   管理端，Windows，Qt。目前是空目录
-├── protocol/     三端共用的 JSON 消息格式
-├── tools/        设备模拟器、固件打包、压测脚本
+│   ├── device/   设备端。agent/ 已能连上服务端收发一行 JSON。产物在 agent/build/
+│   ├── server/   服务端。已能监听并和一台设备收发一行 JSON。产物在 server/build/
+│   ├── client/   管理端，Windows，Qt。目前是空目录
+│   └── protocol/ 协议实现。三端编译这一份
+├── protocol/     消息格式说明。目前只有一行 JSON
+├── tools/        现在有一行 JSON 的收发测试。设备模拟器还没有
 ├── docs/         运行、部署、验收和设计说明
 └── README.md
 ```
 
 ## 仓库现状
 
-<!-- ponytail 六个技能已放进 .cursor/skills，和协作技能、frontend-design 放在一起。三端源码仍然还没加入。 -->
-<!-- 三端空目录已放到 src/ 下。协议目录和三端源码仍然还没写。 -->
-当前仓库先放项目说明、`AGENTS.md`、`.cursor/skills` 里的技能、CI 配置，以及 `src/device`、`src/client`、`src/server` 三个空目录。三端源码和 `protocol/` 还没加入。下面先写克隆后必须完成的协作环境步骤；三端代码加入后，再在对应目录补构建和运行说明。
+<!-- 协作块 3：服务端和设备后台能互发一行 JSON。管理端、显示进程、注册和心跳还没有。 -->
+当前可以在 Linux 上编译服务端和设备后台，让两边互发一行 JSON。管理端仍是空目录。注册、心跳、素材下载、屏幕显示和设备模拟器都还没有。克隆后的协作环境步骤仍在下面。
+
+## 试一次服务端和设备端收发
+
+这一步只验证两边能连上，并且各发一行 JSON、收到一行回复。在 Linux 或 WSL 里先装编译依赖：
+
+```bash
+sudo apt-get install -y build-essential pkg-config libjson-c-dev
+make -C src/protocol test
+make -C src/server
+make -C src/device/agent
+```
+
+开两个终端。第一个：
+
+```bash
+cd src/server
+./build/signcast-server
+```
+
+看到「正在等待设备连接」后，第二个：
+
+```bash
+cd src/device/agent
+./build/signcast-agent
+```
+
+看到「已连上服务端」和「设备已连接」后，在任一终端输入一行 JSON 再回车，例如 `{"text":"hello"}`。对端打印「收到消息」，这一端打印「发送成功」。
+
+输入 `not-json` 会打印「发送失败」。设备没连上时发送，也会打印「发送失败」。不要发送带布尔字段 `ok` 的对象，那是回复，不是正文。
+
+端口和地址只写在配置里：`src/server/server.conf` 的 `port=`，`src/device/agent/agent.conf` 的 `host=` 和 `port=`。等号两边不要空格。
+
+自动检查：
+
+```bash
+python3 tools/json_line_exchange_test.py
+```
 
 ## 克隆后先做
 
