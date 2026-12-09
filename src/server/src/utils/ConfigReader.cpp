@@ -58,6 +58,7 @@ std::vector<ConfigItem> ConfigReader::extractConfigs(const std::string& path) {
 
     std::string line;
     while (std::getline(file, line)) {
+        // 预处理
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -72,6 +73,13 @@ std::vector<ConfigItem> ConfigReader::extractConfigs(const std::string& path) {
     }
     return items;
 }
+
+// 从配置项读取key对应的value转换成int
+int ConfigReader::getInt(const std::vector<ConfigItem>& items, const std::string& key, 
+                        int minValue, int maxValue, int defValue, bool* ok) {
+    
+}
+
 
 // 把一行非空、非注释文本转成一项配置。
 ConfigItem ConfigReader::extractConfigByLine(const std::string& line) {
