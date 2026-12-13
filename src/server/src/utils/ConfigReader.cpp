@@ -4,6 +4,14 @@
 #include <cctype>
 #include <fstream>
 #include <string>
+#include <cstring>
+#include <iostream>
+#include <memory>
+#include <unistd.h>
+#include <fcntl.h>
+#include "FileDescription.h"
+
+using namespace signcast::utils::filedescription;
 
 namespace signcast {
 namespace utils {
@@ -25,6 +33,86 @@ std::string trim(const std::string& text) {
 }
 
 }  // namespace
+
+namespace fileutil {
+// 提取文件内容
+std::unique_ptr<char[]> extractFileContent(const std::string& filePath) {
+    std::unique_ptr<char[]> buf = std::make_unique<char[]>(kMaxFileSize);
+    
+    memset(buf.get(), 0, kMaxFileSize);
+
+    int fd = open(filePath.c_str(), O_RDONLY);
+    if (fd < 0) {
+        std::cout << "[ExtractFileContent]: open file failed" << std::endl;
+        return nullptr;
+    }
+
+    std::unique_ptr<FileDescription> fd_ptr = std::make_unique<FileDescription>(fd); // 让这个接管fd生命周期，自动管理
+
+    int readBytes = read(fd, buf.get(), kMaxFileSize);
+    if (readBytes < 0) {
+        std::cout << "[ExtractFileContent]: read file content failed" << std::endl;
+        return nullptr;
+    }
+
+    std::cout << "[ExtractFileConteng]: extract file content success" << std::endl;
+
+    return buf;   
+}
+
+/*
+ * @brief: 提取char*内容行，将无效行直接删掉，比如空行，对行进行trim
+ * @param: const char* content, 文件解析的字符串原始内容
+ * @retval: std::vector<const char*>, 分开的行
+ */
+std::vector<const char *> extractLinesByContent(const char *content) {
+    const int len = strlen(content); 
+    std::vector<const char*> ans;
+    char* buffer = (char*)malloc(kMaxLineSize * sizeof(char));
+    if (!buffer) {
+        std::cout << "[ExtractLinesByContent]: alloc memory failed" << std::endl;
+        return ans;
+    }
+    memset(buffer, 0, kMaxLineSize * sizeof(char));
+    int pos = 0, cur = 0;
+    auto pushContent = [=](std::vector<const char*>& data, char* buffer, int& pos) {
+        if (pos == 0) {
+            return ;
+        }
+        buffer[pos] = '\0';
+        data.emplace_back(buffer); // 推进ans
+        memset(buffer, 0, kMaxLineSize * sizeof(char));
+        pos = 0;
+    };
+    while (cur < len) {
+        if (content[cur] == ' ' || content[cur] == '\t') {
+            // 空内容，跳过
+            cur++;
+            continue;
+        }
+        if (content[cur] == '#') {
+            // 单行注释，直接把这行全部跳过
+            while (content[cur] != '\0' && content[cur] != '\n') {
+                cur++;
+            }
+            pushContent(ans, buffer, pos);
+            cur++;
+        } 
+        if (content[cur] == '\n' || content[cur] == '\0') {
+            // 读取一行完成了或者到了文件末尾了，这里已经不可能是注释了
+            pushContent(ans, buffer, pos);
+            cur++;
+        } else {
+            // 这里只可能是内容了
+            buffer[pos++] = content[cur++];
+        }
+    }    
+
+    free(buffer);
+    buffer = nullptr;
+    return ans;
+}
+} // namespace fileutil
 
 ConfigItem::ConfigItem(): m_key("null"), m_value("null") {};
 

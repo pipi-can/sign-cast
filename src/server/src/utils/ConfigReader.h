@@ -4,9 +4,20 @@
 #include <string>
 #include <vector>
 #include <cassert>
-
+#include <memory>
+#include <vector>
 namespace signcast {
 namespace utils {
+
+namespace fileutil {
+const int kMaxFileSize = 4096;
+const int kMaxLineSize = 512; // 最大的行字节数目
+// 提取文件内容
+std::unique_ptr<char[]> extractFileContent(const std::string& filePath);
+
+// 提取原始字符串内容变成行
+std::vector<const char*> extractLinesByContent(const char* content);
+} // namespace fileutil
 
 class ConfigItem {
 public: 
@@ -16,6 +27,8 @@ public:
 
     const std::string& key() { return m_key; }
     const std::string& value() { return m_value; }
+
+    void setValue(const std::string& newValue) { this->m_value = newValue; }
 private: 
     std::string     m_key;
     std::string     m_value;

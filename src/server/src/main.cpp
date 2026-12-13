@@ -1,12 +1,7 @@
-#include "logger/Logger.h"
+#include "system/init.h"
 
-using namespace signcast;
 int main(int argc, const char* argv[]) {
-    
-    
-
-    static logger::Logger& log = logger::Logger::getInstance(logger::LogLevel::DEBUG,
-                                     "/var/log/signcast/log", true);  
+    signcast::system::Initializer::getInstance().init();
 
     return 0;
 }

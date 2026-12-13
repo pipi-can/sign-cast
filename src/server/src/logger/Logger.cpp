@@ -64,47 +64,62 @@ std::string localTimeText() {
 Logger::Logger(const LogLevel& level, const std::string& path, const bool& console)
     : m_level(level), m_logFile(path), m_console(console) {}
 
-Logger& Logger::getInstance(const LogLevel& level, const std::string& path, const bool& console) {
-    static Logger instance(level, path, console);
+
+Logger &Logger::getInstance() {
+    static Logger instance;
     return instance;
 }
 
-void Logger::log(LogLevel level, const char* fmt, ...) {
-    /* 没格式串，或者这条比设置的级别更轻，就不写。 */
-    if (fmt == nullptr || level < m_level) {
-        return;
+void Logger::init(LogLevel level, const std::string &logFile, bool useConsole) {
+    std::lock_guard<std::mutex> lock(m_writeMtx);
+    if (m_initialized) {
+        return ;
     }
+    m_level = level;
+    m_logFile = logFile;
+    m_console = useConsole;
+    m_initialized = true;
+}
 
-    va_list args;
-    va_start(args, fmt);
-    va_list argsCopy;
-    va_copy(argsCopy, args);
-    const int length = std::vsnprintf(nullptr, 0, fmt, args);
-    va_end(args);
-    if (length < 0) {
-        va_end(argsCopy);
-        return;
-    }
+void Logger::log(LogLevel level, const char *fmt, ...) {
+  /* 没格式串，或者这条比设置的级别更轻，就不写。 */
+  if (fmt == nullptr || level < m_level) {
+    return;
+  }
 
-    std::string text(static_cast<std::size_t>(length), '\0');
-    if (length > 0) {
-        std::vsnprintf(text.data(), static_cast<std::size_t>(length) + 1, fmt, argsCopy);
-    }
+  va_list args;
+  va_start(args, fmt);
+  va_list argsCopy;
+  va_copy(argsCopy, args);
+  const int length = std::vsnprintf(nullptr, 0, fmt, args);
+  va_end(args);
+  if (length < 0) {
     va_end(argsCopy);
+    return;
+  }
 
-    /* 固定成 [本地时间][等级]: 再跟一个制表符和调用方拼好的内容，等级和正文分开。 */
-    const std::string line = "[" + localTimeText() + "][" + levelName(level) + "]:\t" + text;
-    std::lock_guard<std::mutex> lock(m_wirteMtx);
-    if (m_console) {
-        std::cerr << line << '\n';
-    }
-    if (m_logFile.empty()) {
-        return;
-    }
-    std::ofstream file(m_logFile, std::ios::app);
-    if (file) {
-        file << line << '\n';
-    }
+  std::string text(static_cast<std::size_t>(length), '\0');
+  if (length > 0) {
+    std::vsnprintf(text.data(), static_cast<std::size_t>(length) + 1, fmt,
+                   argsCopy);
+  }
+  va_end(argsCopy);
+
+  /* 固定成 [本地时间][等级]: 再跟一个制表符和调用方拼好的内容，等级和正文分开。
+   */
+  const std::string line =
+      "[ " + localTimeText() + " ][" + levelName(level) + "]:\t" + text;
+  std::lock_guard<std::mutex> lock(m_writeMtx);
+  if (m_console) {
+    std::cerr << line << '\n';
+  }
+  if (m_logFile.empty()) {
+    return;
+  }
+  std::ofstream file(m_logFile, std::ios::app);
+  if (file) {
+    file << line << '\n';
+  }
 }
 
 }  // namespace logger

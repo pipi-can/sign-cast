@@ -19,12 +19,15 @@ public:
     Logger(const Logger&) = delete;
     Logger& operator=(const Logger&) = delete;
 
-    static Logger& getInstance(const LogLevel& level = LogLevel::DEBUG, 
-                                const std::string& path = "", const bool& console = true);
+    static Logger& getInstance();
+
+    void init(LogLevel level = LogLevel::DEBUG, 
+                const std::string& logFile = "/var/log/signcast/server.log", bool useConsole = true);
 
     LogLevel level() const { return m_level; }
     std::string logFile() const { return m_logFile; }
     bool console() const { return m_console; }
+    bool initialize() const { return m_initialized; }
 
     /*
      * @brief: 按 printf 的格式写一行日志。整行是 [本地时间][等级]: 再跟一个制表符和内容，时间精确到毫秒。这条的级别比当前设置更低时直接丢掉。
@@ -48,8 +51,9 @@ private:
     LogLevel    m_level;
     std::string m_logFile;
     bool        m_console; // 是否输出到控制台
+    bool        m_initialized = false; // 是否已经初始化
     
-    std::mutex  m_wirteMtx;
+    std::mutex  m_writeMtx;
 };
 
 }
