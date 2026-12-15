@@ -6,7 +6,7 @@
 #include <iostream>
 #include <memory>
 
-#include "../build/auto_gen/default_config.h" // 自动生成
+#include "../../build/auto_gen/default_config.h" // 自动生成
 
 using namespace signcast::utils;
 using namespace signcast::utils::fileutil;
@@ -43,8 +43,8 @@ void Initializer::init() {
 
             // 检测 LOGLEVEL 配置项是否合法
             bool ans = false;
-            char* value = new char[256]; // 存储配置值
-            memset(value, 0, 256);
+            char* value = new char[kMaxValueSize]; // 存储配置值
+            memset(value, 0, kMaxValueSize);
             ans = checkConfigByContent(lines, "LOGLEVEL", value, [=](const std::string& actualValue) -> bool {
                 if (actualValue == "DEBUG" ||
                     actualValue == "INFO" ||
@@ -55,6 +55,7 @@ void Initializer::init() {
                 return false;
             });
             if (ans) { // LOGLEVEL合法
+                std::cout << "[Init]: switch LOGLEVEL to " << value << " success" << std::endl;
                 switchDefaultConfigValue("LOGLEVEL", value);
             } else {
                 std::cout << "[Init]: LOGLEVEL config is illegal, turn to default config" << std::endl;
@@ -62,12 +63,62 @@ void Initializer::init() {
 
             // 检测LOGPATH配置项是否合法
             ans = false; 
-            memset(value, 0, 256);
+            memset(value, 0, kMaxValueSize);
             ans = checkConfigByContent(lines, "LOGPATH", value, [=](const std::string& actualValue)-> bool {
                 // 文件路径检查需要路径合法，不存在不重要，不存在自动创建
-                
-            }); 
+                std::string error;
+                if (isValidPath(actualValue, error, true, ".log")) {
+                    return true;
+                }
+                std::cout << "[checkConfigByContent]: check LOGPATH failed: " << error << std::endl;
+                return false;
+            });
+            if (ans) {
+                std::cout << "[Init]: switch LOGPATH to " << value << " success" << std::endl;
+                switchDefaultConfigValue("LOGPATH", value);
+            } else {
+                std::cout << "[Init]: LOGPATH config is illegal, turn to default config" << std::endl;
+            }
 
+            // 检测USECONSOLE配置项是否合法
+            ans = false;
+            memset(value, 0, kMaxValueSize);
+            ans = checkConfigByContent(lines, "USECONSOLE", value, [=](const std::string& actualValue)-> bool {
+                // 只能是true or false
+                std::string tem = actualValue;
+                for (int i = 0; i < tem.size(); i++) {
+                    tem[i] = tolower(tem[i]);
+                }
+                if (tem == "true" || tem == "false") {
+                    return true;
+                } else {
+                    return false;
+                }
+            });
+            if (ans) {
+                std::cout << "[Init]: switch USECONSOLE to " << value << " success" << std::endl;
+                switchDefaultConfigValue("USECONSOLE", value);
+            } else {
+                std::cout << "[Init]: USECONSOLE config is illegal, turn to default config" << std::endl;
+            }
+
+            // 检测PORT配置项是否合法
+            ans = false;
+            memset(value, 0, kMaxValueSize);
+            ans = checkConfigByContent(lines, "PORT", value, [=](const std::string& actualValue)-> bool {
+                int v = std::atoi(actualValue.c_str());
+                if (v >= 10001 && v <= 65535) {
+                    return true;
+                } else {
+                    return false;
+                }
+            });
+            if (ans) {
+                std::cout << "[Init]: switch PORT to " << value << " success" << std::endl;
+                switchDefaultConfigValue("PORT", value);
+            } else {
+                std::cout << "[Init]: PORT config is illegal, turn to default config" << std::endl;
+            }
 
         } else {
             std::cout << "[Init]: server.conf file donot exists, turn to default config" << std::endl;
@@ -95,6 +146,8 @@ bool Initializer::checkConfigByContent(const std::vector<const char *>& lines, c
 void Initializer::loadDefaultConfig() {
     const char* defaultConfigContent = kDefaultConfig;
 
+    m_defaultConfig.clear(); // 先清空
+    // 默认配置内容
     std::vector<const char*> lines = extractLinesByContent(defaultConfigContent);
 
     for (int i = 0; i < (int)lines.size(); i++) {

@@ -97,11 +97,19 @@ fi
   printf '[GitBranch]: %s\n' "$branch"
   printf '[Comments]:\n'
   printf '  TODO: 换成这条需求要达到的效果。不要写实现步骤，不要照抄参考样例。\n'
+  printf '[Out]:\n'
+  printf '  TODO: 写这次明确不做什么。至少一条；确实没有就写 无。\n'
+  printf '[Accept]:\n'
+  printf '  TODO: 写做成什么样算完成，用 GIVEN/WHEN/THEN。至少一条。\n'
+  printf '[Touch]:\n'
+  printf '[Open]: TODO: 还没定、会影响实现的问题。没有就写 none。\n'
 } >> "$file"
 
 printf '已新建协作块 #%s\n' "$idx"
 printf '  文件: %s\n' "$file"
 printf '  作者: %s\n' "$author"
-printf '下一步：把 [Comments] 换成这条需求的效果，再写代码。\n'
+printf '下一步：把 [Comments]、[Out]、[Accept]、[Open] 的占位符换掉，再写代码。\n'
+printf '  [Touch] 可选；需要限制改动范围时再填。\n'
+printf '  [Open] 不是 none 时不要开工，先把问题问清楚。\n'
 printf '完成后运行 coop-close.sh %s 把 [State] 改成 done。\n' "$idx"
 printf '提交第一行用 feat 或 fix，正文写思路，末尾写 Cooperate-block: %s\n' "$idx"

@@ -8,6 +8,7 @@
 #include <iostream>
 #include <memory>
 #include <unistd.h>
+#include <filesystem>
 #include <fcntl.h>
 #include "FileDescription.h"
 
@@ -112,6 +113,53 @@ std::vector<const char *> extractLinesByContent(const char *content) {
     buffer = nullptr;
     return ans;
 }
+
+bool isValidPath(const std::string& path, std::string& error, 
+    bool isAbsolute, const std::string& suffix) {
+    auto fail = [=](const std::string& err) -> std::string {
+        return "invalid path: " + err;
+    };
+    if (path.empty()) {
+        error = fail("path is empty");
+        return false;
+    }
+    // 路径包含\0
+    if (path.find('\0') != std::string::npos) {
+        error = fail("path contains NULL");
+        return false;
+    }
+    if (path.size() > kMaxValueSize) {
+        error = fail("path is too long");
+        return false;
+    }
+
+    try {
+        std::filesystem::path p{std::string(path)};
+
+        if (p.is_absolute() != isAbsolute) {
+            error = fail("path fromat error");
+            return false;
+        }
+
+        if (p.filename().empty()) {
+            error = fail("path is empty");
+            return false;
+        }
+
+        if (p.extension() != suffix) {
+            error = fail("path suffix error");
+            return false;
+        }
+
+    } catch (const std::filesystem::filesystem_error& e) {
+        error = fail(e.what());
+        return false;
+    }
+
+    error = "";
+    return true;
+}
+
 } // namespace fileutil
 
 ConfigItem::ConfigItem(): m_key("null"), m_value("null") {};

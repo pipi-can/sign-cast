@@ -6,17 +6,24 @@
 #include <cassert>
 #include <memory>
 #include <vector>
+#include <string_view>
 namespace signcast {
 namespace utils {
 
 namespace fileutil {
-const int kMaxFileSize = 4096;
-const int kMaxLineSize = 512; // 最大的行字节数目
+const int kMaxFileSize  = 4096;
+const int kMaxLineSize  = 512; // 最大的行字节数目
+const int kMaxValueSize = 256; 
+const int kMaxKeySize   = 256; // key和value最大只能256个字节，当然不可能会超过的
 // 提取文件内容
 std::unique_ptr<char[]> extractFileContent(const std::string& filePath);
 
 // 提取原始字符串内容变成行
 std::vector<const char*> extractLinesByContent(const char* content);
+
+// 检查一个字符串是否是合规的文件路径，不要求文件必须存在
+bool isValidPath(const std::string& path, std::string& error, bool isAbsolute = true, 
+    const std::string& suffix = "");
 } // namespace fileutil
 
 class ConfigItem {

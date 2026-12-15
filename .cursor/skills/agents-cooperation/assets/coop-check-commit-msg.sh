@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# @brief: 校验提交说明里的 Cooperate-block：必须在末尾、编号存在、不能重复。钩子和自测共用。
+# @brief: 校验提交说明里的 Cooperate-block：必须在末尾、编号存在、不能重复。
+#         写了 Cooperate-block 就必须有正文，说明这次怎么做的、为什么这样。
 # @param: $1 提交说明文件
 # @retval: 0 通过；1 有错误；2 参数不对
 
@@ -23,6 +24,17 @@ errors=0
 declare -A seen=()
 fail() { printf '  x %s\n' "$*" >&2; errors=$(( errors + 1 )); }
 
+# 只有标题、没有正文的提交，后续 agent 看不出这次是怎么做的。
+body="$(awk -v stop="$first" '
+  NR == 1 { next }
+  NR >= stop { exit }
+  { sub(/\r$/, "") }
+  /^[[:space:]]*$/ { next }
+  /^#/ { next }
+  { print; exit }
+' "$msg")"
+[[ -n "$body" ]] || fail "写了 Cooperate-block，但提交说明没有正文。正文要写这次怎么做的、为什么这样。"
+
 lineno=0
 while IFS= read -r line || [[ -n "$line" ]]; do
   lineno=$(( lineno + 1 ))
@@ -44,9 +56,25 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     continue
   fi
   seen[$id]=1
-  if ! coop_find_block_file "$id" >/dev/null 2>&1; then
+  block_file="$(coop_find_block_file "$id" 2>/dev/null)" || {
     fail "Cooperate-block: $id 对应的协作块不存在。"
-  fi
+    continue
+  }
+  openval="$(
+    awk '
+      /^\[[Oo]pen\][:：]/ {
+        v = $0
+        sub(/^\[[Oo]pen\][:：][ \t]*/, "", v)
+        sub(/[ \t\r]+$/, "", v)
+        print v
+        exit
+      }
+    ' "$COOP_ROOT/$block_file"
+  )"
+  case "$openval" in
+    ""|none|无) ;;
+    *) fail "Cooperate-block: $id 还有未决问题（[Open]: $openval）。先问清楚，改成 none 再提交。" ;;
+  esac
 done < "$msg"
 
 if (( errors > 0 )); then

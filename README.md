@@ -150,8 +150,8 @@ git config --get core.hooksPath
 
 启用后：
 
-- `pre-commit` 会在提交前跑 `coop-lint.sh`，检查协作块格式、占位符和删除。
-- `commit-msg` 会检查 `Cooperate-block: 编号` 是否顶格、是否在提交说明末尾、编号是否存在。
+- `pre-commit` 会在提交前跑 `coop-lint.sh`，检查协作块格式、占位符、缺字段和删除。
+- `commit-msg` 会检查 `Cooperate-block: 编号` 是否顶格、是否在提交说明末尾、编号是否存在、提交有没有正文，以及被引用的块还有没有未决的 `[Open]`。
 
 ### 3. 验证协作脚本
 
@@ -166,7 +166,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 
 - **Cursor**：打开仓库根目录，`.cursor/rules` 和 `.cursor/skills` 自动生效；`AGENTS.md` 作为项目说明补充。
 <!-- 技能目录没变，仍是 opencode.json 里的 .cursor/skills。这里补上新增的技能 ID，避免只写 agents-cooperation。 -->
-- **OpenCode**：从仓库根目录启动。OpenCode 会读取根目录的 `AGENTS.md`；`opencode.json` 把 `.cursor/skills` 注册为技能目录。技能 ID 有 `agents-cooperation`、`frontend-design`，以及 `ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help`。刚克隆或改过配置后，重启一次 OpenCode。
+- **OpenCode**：从仓库根目录启动。OpenCode 会读取根目录的 `AGENTS.md`；`opencode.json` 把 `.cursor/skills` 注册为技能目录。技能 ID 有 `agents-cooperation`、`code-review`、`frontend-design`，以及 `ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help`。刚克隆或改过配置后，重启一次 OpenCode。
 - 不要从子目录启动 OpenCode。`skills` 是相对当前工作目录解析的，从子目录启动会找不到技能。
 
 ### 5. Windows 环境
@@ -181,9 +181,10 @@ Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash
 .\.cursor\skills\agents-cooperation\assets\coop.cmd history
 .\.cursor\skills\agents-cooperation\assets\coop.cmd done
 .\.cursor\skills\agents-cooperation\assets\coop.cmd index
+.\.cursor\skills\agents-cooperation\assets\coop.cmd scope 3
 ```
 
-`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`。
+`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`、`scope`。
 
 如果已经是在 Git Bash 里，继续用文档里的 `bash .cursor/...` 即可。PowerShell 里也可以显式调用：
 
@@ -201,7 +202,15 @@ Git 钩子在 Windows 上由 Git for Windows 自带的 `sh.exe` 执行。`.gitat
 bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f 主题 -t "需求标题" -a opencode-agent
 ```
 
-`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `agents-cooperation/`。建好后把 `[Comments]` 里的占位符换成这条需求要达到的效果，再写代码。
+`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `agents-cooperation/`。建好后替换 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 里的占位符：
+
+- `[Out]`：这次明确不做什么，至少一条。
+- `[Accept]`：做成什么样算完成，一条一行，用 `GIVEN/WHEN/THEN`。
+- `[Open]`：还没定、会影响实现的问题；没有就写 `none`。
+
+`[Open]` 不是 `none` 时不要写代码，先把问题问清楚。效果没说清时，一次问一个问题，最多 5 个，最后回放一遍让用户确认。
+
+`[Touch]` 是可选的：多 agent 并行或改动面大时，写上允许改的文件（逗号分隔，放在 `[Accept]` 和 `[Open]` 之间），提交前可以跑范围检查。
 
 需求做完后把状态改成 `done`：
 
@@ -244,7 +253,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-brief.sh 编号
 git show -m --first-parent <这一笔的完整 hash>
 ```
 
-从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。
+从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。如果块里的 `[Open]` 不是 `none`，先问清楚，不要接着写。
 
 ### 8. 提交约定
 
@@ -255,12 +264,25 @@ git commit --author="cursor-agent <cursor-agent@local>"
 git commit --author="opencode-agent <opencode-agent@local>"
 ```
 
-第一行是类型加一句专业说明，类型用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`。正文写清实现思路：怎么做的、为什么这样。参考了协作块时，在提交说明末尾写：
+第一行是类型加一句专业说明，类型用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`。正文写清实现思路：怎么做的、为什么这样。末尾先写 `Skipped:` 说明这次故意没做什么，再写引用的协作块：
 
 ```text
+feat: 在已加载列表上按关键字过滤条目
+
+说明怎么做的、为什么这样。
+
+Skipped: 没加排序、分页和高亮，没改后端接口。
 Cooperate-block: 3
 Cooperate-block: 4
 ```
+
+改动面大、写了 `[Touch]` 时，先 `git add`，再查这次要提交的范围：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-check-scope.sh 编号 --staged
+```
+
+超范围的文件要么删掉，要么加进 `[Touch]` 并说明原因。默认只提醒；加 `--strict` 时有超范围就退出 1。不加 `--staged` 时会连未提交的其它改动一起算。
 
 修 bug、改文档、改注释、改格式、改文案时不要建协作块；只有新需求或继续已有需求时才用。
 

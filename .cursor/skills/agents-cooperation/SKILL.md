@@ -1,50 +1,31 @@
 ---
 name: agents-cooperation
 description: >-
-  多个 agent 做新需求或继续已有需求时对齐目标，避免各写各的。用户提出新需求、说「建一个协作块」，或要接着做一条已有需求时使用。协作块用固定字段，只写需求效果；技能里的示例都是参考，不能照抄。做法由写代码的 agent 写进 git 提交说明和必要注释。提交作者写 agent 自己。参考了块时，提交末尾写 Cooperate-block: 编号。继续做时，若历史里有引用该块的提交，先跑 coop-brief.sh 看全貌，再从最早一笔到最新一笔逐笔 git show，看清需求是怎么做成的，再往下写。扫块只看 [Valid]: true 且 [State]: open。完成后用 coop-close.sh 改成 done，取消用 coop-cancel.sh。修 bug、改文档、改注释、改格式时不要用。
+  多个 agent 做新需求或继续已有需求时，先对齐「做成什么样」和「明确不做什么」，避免理解偏差和顺手加功能。用户提出新需求、说「建一个协作块」，或要接着做一条已有需求时使用。块里必须有 [Out]（不做什么）、[Accept]（怎么算完成）、[Open]（还有没有疑问）；[Open] 不是 none 时不许开工。做法写进 git 提交说明。参考了块时，提交末尾写 Cooperate-block: 编号。继续做时先跑 coop-brief.sh，再从最早一笔到最新一笔逐笔 git show。扫块只看 [Valid]: true 且 [State]: open。完成后用 coop-close.sh 改成 done。修 bug、改文档、改注释、改格式时不要用。设计参考了 spec-kit、OpenSpec、superpowers。
 ---
 
 # 协作块
 
-多个 agent 轮流改同一个仓库。协作块充当产品经理，只写这个需求要做成什么样。写代码的 agent 就是程序员，它的交付是三件：代码、必要且正确的注释、这次的 git 提交。
-
-| 角色 | 是谁 | 写出什么 |
-| --- | --- | --- |
-| 产品经理 | 协作块 | 需求要实现的效果 |
-| 程序员 | 正在写代码的 agent | 代码、必要注释、提交说明里的实现思路 |
-
-`[Comments]` 不写实现步骤，不写改了哪些文件。思路写在提交说明正文里。
+多个 agent 轮流改同一个仓库。协作块是产品经理，只写要做成什么样；写代码的 agent 是程序员，交付代码、必要注释和这次提交。
 
 ## 什么时候用
 
-用在**新需求**上，也用在**继续做一条已有需求**上。用户这样说时才用：
+新需求或继续已有需求时用。修 bug、改文档、注释、文案、格式、笔误不用。
 
-- 「帮我做一个新需求」「这是一个新需求」
-- 「建一个协作块」「建协作块」
-- 明确要新增一块以前没有的能力
-- 「继续做这个需求」「接着把这块做完」
+请求里要点齐全、或小到有明显默认值的改动，直接做，说一声就行，不用建块。缺关键信息、会动多个文件的，才走下面这套。
 
-修 bug、改文档、注释、文案、格式、笔误，以及没有新需求的小调整，不要用这个技能。
+## 开工前：澄清
 
-修 bug 时如果发现必须改掉某条需求的效果，先停下来问用户，由用户决定要不要改协作块。
+1. **先读再问。** 读相关代码、测试和用户指过的文件；查得到的不要问。
+2. **一次一问，最多 5 个。** 问「做成什么样算完成」，给 2–4 个选项和推荐。重点问：范围里哪些不做、数据放哪、空/错/断网怎么办。
+3. **回放一遍。** 复述需求、非目标和验收方式，让用户确认。确认前不要写代码。
+4. **定不了的写进 `[Open]`。** 用户说「你定」时，把选择和理由写进提交说明，不要塞进 `[Open]`。
 
-## Windows
-
-Windows 上用 Git for Windows 自带的 Git Bash。命令行示例里的 `bash ...` 在 Git Bash 里直接可用。若当前终端是 PowerShell/cmd，改用同目录下的 `coop.cmd`，它会把子命令转给 Git Bash：
-
-```bat
-.\.cursor\skills\agents-cooperation\assets\coop.cmd lint
-.\.cursor\skills\agents-cooperation\assets\coop.cmd new -f search -t "标题" -a cursor-agent
-.\.cursor\skills\agents-cooperation\assets\coop.cmd index
-```
-
-子命令对应：`index` 是 `get-index.sh`，`find` 是 `coop-find.sh`，`new` 是 `coop-new-block.sh`，`close` 是 `coop-close.sh`，`cancel` 是 `coop-cancel.sh`，`log` 是 `coop-log.sh`，`brief` 是 `coop-brief.sh`，`lint` 是 `coop-lint.sh`，`selftest` 是 `coop-selftest.sh`，`check-msg` 是 `coop-check-commit-msg.sh`，`history` 是 `coop-check-history.sh`，`done` 是 `coop-check-done.sh`。
-
-也可以显式调用 `C:\Program Files\Git\bin\bash.exe`。不要把 `bash` 留给 WSL；WSL 和 Git Bash 的路径、换行和 Git 配置不同。钩子由 Git for Windows 自带的 `sh.exe` 执行，脚本和钩子由 `.gitattributes` 固定为 LF。
+写不出可执行的 `[Accept]`，说明还没理解，继续问。
 
 ## 块格式
 
-下面这一段是**参考样例**，用来看字段怎么排。编号、作者、分支、标题、效果正文都是举例。写到仓库里时，必须换成这条需求自己的内容，不要照抄样例。
+下面是参考样例，编号和内容都要换成这条需求自己的。
 
 ```
 [Index]: 3
@@ -55,168 +36,149 @@ Windows 上用 Git for Windows 自带的 Git Bash。命令行示例里的 `bash 
 [GitBranch]: main
 [Comments]:
   用户在搜索框输入关键字后，列表只保留标题或正文里包含该关键字的条目。
-  关键字为空时恢复完整列表。
-  过滤发生在本地已经加载的数据上，不要求重新请求。
+[Out]:
+  不做后端搜索，不改接口。
+  不加排序、分页、高亮和输入防抖。
+[Accept]:
+  GIVEN 列表已加载，WHEN 输入 abc，THEN 只剩含 abc 的条目。
+  GIVEN 有关键字，WHEN 清空输入，THEN 恢复完整列表。
+[Open]: none
 ```
 
-字段顺序固定：`Index`、`Valid`、`State`、`Author`、`Title`、`GitBranch`、`Comments`。字段名顶格写，冒号用半角 `:`。`[Comments]` 续行缩进两个空格。
+字段顺序固定：`Index`、`Valid`、`State`、`Author`、`Title`、`GitBranch`、`Comments`、`Out`、`Accept`、`Open`。字段顶格，冒号用半角；续行缩进两个空格。
 
-- `[Index]`：正整数，全目录唯一，不复用。用 `get-index.sh --next` 或 `coop-new-block.sh` 取号，不要手填。
-- `[Valid]`：只有 `true` 和 `false`。`false` 表示需求取消，扫描时不读正文。
-- `[State]`：`open`、`done`、`cancelled`。
-  - `open`：还没做或正在做。默认扫块只看这个状态。
-  - `done`：已经交付，保留供追溯，默认列表不再展示。
-  - `cancelled`：需求取消，必须同时是 `[Valid]: false`。
-- `[Author]`：写这个块的 agent 自己。在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。不要写用户的名字。后来改效果时，这里仍保留最初那个 agent。
-- `[Title]`：这条需求的一句话，方便后来者判断是不是它。
-- `[GitBranch]`：建块时的当前分支名。还没有就写 `null`。
-- `[Comments]`：现在要达到的效果。效果变了就改成现在的文字，不要在下面追加变更记录。
+- `[Index]`：唯一正整数，不复用。用脚本取号，不要手填。
+- `[Valid]`：`true` / `false`。`false` 表示取消。
+- `[State]`：`open` / `done` / `cancelled`。默认只扫 `open`。
+- `[Author]`：写块的 agent 自己，如 `cursor-agent`、`opencode-agent`。
+- `[Title]`：一句话，方便后来者认出来。
+- `[GitBranch]`：建块时的分支；没有就写 `null`。
+- `[Comments]`：现在要达到的效果。效果变了就改成现在的文字。
+- `[Out]`：这次明确不做什么，至少一条。写具体（「不加排序、分页」），不要写「不做多余功能」。
+- `[Accept]`：怎么算完成，一条一行，用 `GIVEN … WHEN … THEN …`。必须能实际验证。
+- `[Open]`：还没定且会影响实现的问题；没有就写 `none`。不是 `none` 时不能写代码，块本身可以先提交。
 
-一条块现在还需要继续做，必须同时满足 `[Valid]: true` 和 `[State]: open`。默认的 `get-index.sh`、关键词搜索都只看这种块。`done` 的正文仍可用 `coop-find.sh --id` 追溯；`cancelled` 只提示已废弃。
+可选字段 `[Touch]:`（写在 `[Accept]` 和 `[Open]` 之间）：允许改的文件，逗号分隔，例如 `src/client/list.js, tests/list.test.js`。多 agent 并行或改动面大时写上；写了就只改这些文件。
 
-不要在 `[Comments]` 里顶格写 `[字段]:`，那会被看成下一块的开头。
+块放在仓库根目录的 `agents-cooperation/`，按主题分文件，一个文件可以有多块。**块不能删除**：取消只改 `[Valid]` 和 `[State]`，删掉编号会让旧提交的 `Cooperate-block` 对不上。
 
-块放在仓库根目录的 `agents-cooperation/`。按主题分文件，文件名是这条需求所属主题的短名，建块时现定，例如 `search.md`、`auth.md`。一个文件可以有多块。主题名跟着当前仓库走，技能不规定叫什么。
-
-**块不能删除。** 需求取消时只把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并在 `[Comments]` 第一行写明原因。删掉编号会让旧提交里的 `Cooperate-block` 对不上。旧块缺 `[State]` 时补一行 `[State]: open`，再按新格式处理。
+`open` 的块缺 `[Out]`、`[Accept]`、`[Open]` 或还有占位符，`coop-lint.sh` 会拒绝提交。旧块继续做之前先补上。
 
 ## 新建一个需求
 
-1. 效果没说清就先问。问的是「做成什么样算完成」。
-2. 用脚本建块，作者传你自己的名字：
-
 ```bash
-bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f search -t "这条需求自己的标题" -a cursor-agent
+bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f search -t "标题" -a cursor-agent
 ```
 
-3. 把 `[Comments]` 里的占位符换成这条需求的效果。样例里的句子不能留。
-4. 再写代码。注释按下一节写，只写必要且正确的。
-5. 提交。格式见「提交说明」。
+把 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 的占位符换掉，再写代码。不要留着样例句子。
 
-## 完成或取消
+## 写代码时
 
-需求做完后，把状态改成 `done`，不要再手动改别的字段：
+- **不实现 `[Out]`。** 觉得该做，先问；同意后改块再改代码。
+- **行为以 `[Accept]` 为准。** 没覆盖的情况先问，不要自己定默认值。
+- **写了 `[Touch]` 就只改里面的文件。** 要动别的，先加进去并说明理由。
+- **不顺手改进。** 重命名、抽函数、补日志、改格式都不是这条需求；记下来另建块。
+- **变大了就拆块。** 超出原效果时停下来，不要在一个块里膨胀。
 
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-close.sh 3
-```
+## 完成前
 
-需求取消时不要删块，用脚本一次改好 `Valid`、`State` 和原因：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 3 "客户不再需要这个功能"
-```
-
-`coop-cancel.sh` 会把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并把原因写到 `[Comments]` 第一行。改完照样提交，并写 `Cooperate-block: 3`。
-
-## 接手已有需求
-
-不要先自己设计一套。按这个顺序：
-
-1. 只列还需要做的块，不要打开 `done` 或 `false` 的正文：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/get-index.sh
-```
-
-2. 需要正文时再按编号打印。`done` 块仍可读；废弃块只会告诉你「已废弃」，不会把正文打出来：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-find.sh --id 3
-```
-
-3. 列出引用了这块的提交。脚本按时间从早到晚排，行尾锚死，避免 `3` 把 `30` 也搜出来：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-log.sh 3
-```
-
-4. 先跑一次交接摘要，建立全貌。它会给块正文、每笔提交的标题、提交说明和 diffstat：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-brief.sh 3
-```
-
-5. 如果列出了提交，就从第 1 笔看到最后一笔，一笔都不能跳。对每一笔先读提交说明，再看这一笔自己的 diff：
-
-```bash
-git show -m --first-parent <这一笔的完整 hash>
-```
-
-这给出的是这一笔相对它上一笔的改动。合并提交也看相对第一父提交的 diff，避免 diff 是空的。看完再执行下一笔。这样能看出需求是分几步做成的。不要只看最新一笔，也不要用第一笔到最后一笔的总 diff 代替逐笔查看，总 diff 把中间的改法盖住了。`coop-brief.sh` 只用来建立全貌，不能代替关键提交的完整 diff。
-
-6. 全部看完再写代码，沿着已有步骤往下做。下一步会和已有思路冲突时，先告诉用户差在哪，等用户选。效果变了才改 `[Comments]`。没有任何提交引用这块时，按协作块里的效果从零开始。
-
-提交前跑一次格式检查。它会拒绝「块被删掉」：
+1. 逐条验证 `[Accept]`，没验证的写出来，不要默认通过。
+2. 跑 lint，格式和占位符不对就提交不了：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/coop-lint.sh
 ```
 
+3. 提交说明正文写做法，并写 `Skipped:` 说明故意没做什么。
+4. 做完把状态改成 `done`；取消不要删块：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-close.sh 3
+bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 3 "取消原因"
+```
+
+改动面大、想确认没碰别的文件时，可以写 `[Touch]` 再跑：
+
+```bash
+bash .cursor/skills/agents-cooperation/assets/coop-check-scope.sh 3 --staged
+```
+
+## 接手已有需求
+
+1. 只列还要做的块：`get-index.sh`。
+2. 看正文：`coop-find.sh --id 3`。
+3. 看引用提交：`coop-log.sh 3`，再跑 `coop-brief.sh 3` 建立全貌。
+4. 有提交就从第 1 笔看到最后一笔，每笔先读说明再看自己的 diff：
+
+```bash
+git show -m --first-parent <完整 hash>
+```
+
+不要只看最新一笔，也不要用总 diff 代替逐笔查看。
+
+5. 看完再写代码。和已有思路冲突时先问用户。`[Open]` 不是 `none` 时先问清楚。
+
 ## 钩子与自测
 
-每个克隆启用一次仓库钩子：
+每个克隆启用一次：
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-启用后：
+- `pre-commit` 跑 `coop-lint.sh`：格式、缺字段、占位符、删块都会拦。
+- `commit-msg` 检查 `Cooperate-block` 的位置和编号、提交有没有正文、引用的块还有没有 `[Open]`。
 
-- `pre-commit` 会跑 `coop-lint.sh`，格式不对或删了块就提交不了。
-- `commit-msg` 会检查 `Cooperate-block: 编号` 是否顶格、是否在提交说明末尾、编号是否存在。
-
-改过脚本后跑一次自测。它在临时仓库里执行，不会碰当前工作区：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
-```
-
-CI 还会跑 `coop-check-history.sh` 和 `coop-check-done.sh`，检查真实提交说明里的 `Cooperate-block`，以及每个 `done` 块是否至少有一笔引用提交。
+改过脚本后跑 `coop-selftest.sh`，它在临时仓库里执行，不碰当前工作区。
 
 ## 提交说明
 
-提交作者写 agent 自己，不要写成用户，也不要改 git config。只在这一次提交上指定作者。Cursor 用 `cursor-agent`，OpenCode 用 `opencode-agent`。
-
-第一行是类型加一句专业说明，类型用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`。正文简明写出这次的思路：怎么做的、为什么这样。参考了协作块时，末尾一行一个编号，只写 Index：
-
-```text
-feat: 在已加载列表上按关键字过滤条目
-
-输入变化时用当前关键字匹配标题和正文，空关键字直接返回原列表。
-比较前把两边都转成小写，过滤只使用已经加载的数据，不再发请求。
-
-Cooperate-block: 3
-Cooperate-block: 4
-```
+作者写 agent 自己，只在这次提交上指定：
 
 ```bash
 git commit --author="cursor-agent <cursor-agent@local>"
 ```
 
-不需要再提交一次把 commit 号写回协作块。
+第一行类型加说明（`feat`、`fix`、`refactor`、`docs`、`test`、`chore`），正文写怎么做的、为什么这样，末尾写 `Skipped:` 和块编号：
+
+```text
+feat: 在已加载列表上按关键字过滤条目
+
+输入变化时用当前关键字匹配标题和正文，空关键字直接返回原列表。
+
+Skipped: 没加排序、分页和高亮，没改后端接口。
+Cooperate-block: 3
+```
 
 ## 注释
 
-注释是程序员交付的一部分，写必要的、正确的，详细到下一个人只读注释就知道这段保住哪条需求、哪里不能改。
+写必要的、正确的，详细到下一个人只读注释就知道这段保住哪条需求：
 
-- 函数注释写清作用、每个参数的含义和来源、返回值代表什么。
-- 有坑的地方写明原因。
-- 需要指路时写协作块编号。
-- 不在注释里记「这次提交改了什么」。
+- 函数注释写清作用、参数含义和来源、返回值代表什么。
+- 有坑的地方写明原因；指路时写协作块编号。
+- 不在注释里记「这次改了什么」。
 
 ```c
 /*
  * @brief: 判断一条记录是否应留在过滤后的列表里。对应协作块 3。
  * @param: title    条目标题，来自已经加载的列表数据
  * @param: body     条目正文，来自已经加载的列表数据
- * @param: keyword  用户刚输入的关键字；空字符串表示不过滤，来自搜索框当前文本
+ * @param: keyword  用户输入的关键字；空字符串表示不过滤
  * @retval: 1 留在列表里；0 隐藏。调用方据此重画列表
  */
 ```
 
-## OpenCode
+## Windows 与 OpenCode
 
-仓库根目录的 `opencode.json` 把 `.cursor/skills` 注册给 OpenCode。从仓库根目录启动 OpenCode，就能加载这个技能。技能里的命令仍使用 `.cursor/...` 路径。
+Windows 用 Git Bash。PowerShell/cmd 下用 `coop.cmd`：
 
-完整参考样例见 [references/example.md](references/example.md)。那个文件里的需求内容同样是举例，不要抄进仓库。
+```bat
+.\.cursor\skills\agents-cooperation\assets\coop.cmd lint
+.\.cursor\skills\agents-cooperation\assets\coop.cmd new -f search -t "标题" -a cursor-agent
+```
+
+子命令：`index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`、`scope`。不要用 WSL 的 bash。
+
+OpenCode 从仓库根目录启动，`opencode.json` 已把 `.cursor/skills` 注册为技能目录。
+
+完整样例见 [references/example.md](references/example.md)，里面的内容同样是举例。

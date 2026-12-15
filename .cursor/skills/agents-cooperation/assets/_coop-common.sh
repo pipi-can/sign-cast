@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # @brief: 各协作块脚本共用的解析。不要直接执行。
 #         协作块固定在仓库根目录的 agents-cooperation/。
-#         字段顺序：Index < Valid < State < Author < Title < GitBranch < Comments。
+#         字段顺序：Index < Valid < State < Author < Title < GitBranch < Comments
+#                   < Out < Accept < Touch < Open。
 #         没有 GitCommitIds。提交号用提交说明里的 Cooperate-block 去 git log 查。
 
 # 不能用 TAB 当分隔符，空字段会被 bash 吃掉。
@@ -38,6 +39,7 @@ coop_scan_rows() {
       BEGIN {
         R["index"] = 1; R["valid"] = 2; R["state"] = 3
         R["author"] = 4; R["title"] = 5; R["gitbranch"] = 6; R["comments"] = 7
+        R["out"] = 8; R["accept"] = 9; R["touch"] = 10; R["open"] = 11
       }
       function flush() {
         if (open) printf "%s%s%s%s%s%s%s%s%s%s%s%s%s\n", \

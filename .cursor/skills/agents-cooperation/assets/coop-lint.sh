@@ -100,19 +100,64 @@ while IFS= read -r row; do
   fi
 done < <(coop_scan_rows)
 
-# 没有效果正文的块不能当作需求。占位符算有正文，留给下面的检查去拦。
+# 块正文和核心字段。open 的块必须交代清楚：做什么、不做什么、怎么验收、还有没有疑问。
+# [Touch] 可选：写了就校验路径，不写不拦。
 while IFS= read -r -d '' f; do
   rel="${f#"$COOP_ROOT"/}"
   if coop_is_ignored "$rel"; then
     continue
   fi
-  while IFS= read -r missing; do
-    [[ -z "$missing" ]] && continue
-    fail "$rel: 编号 $missing 没有 [Comments] 正文"
-  done < <(awk '
+  while IFS="$COOP_SEP" read -r idx valid state has_comments has_out has_accept has_touch touchval has_open openval todo; do
+    [[ -n "$idx" ]] || continue
+    where="$rel: 编号 $idx"
+    if (( todo )); then
+      fail "$where: 还有 TODO 占位符，换成这条需求自己的内容"
+    fi
+    if [[ "$valid" == "true" && ( -z "$state" || "$state" == "open" ) ]]; then
+      (( has_comments )) || fail "$where: 缺 [Comments] 正文"
+      (( has_out ))      || fail "$where: 缺 [Out]，写清这次明确不做什么；确实没有就写 无"
+      (( has_accept ))   || fail "$where: 缺 [Accept]，写清做成什么样算完成，至少一条 GIVEN/WHEN/THEN"
+      (( has_open ))     || fail "$where: 缺 [Open]，没有待定问题就写 none"
+      case "$openval" in
+        none|无) ;;
+        "") ;;
+        *)
+          # 块可以先提交，方便交接；但 commit-msg 会拒绝引用它的代码提交。
+          (( quiet )) || printf '  ! %s: [Open] 还没解决：%s\n' "$where" "$openval"
+          ;;
+      esac
+      # [Touch] 是允许改的文件清单，必须是仓库内的相对路径。
+      if (( has_touch )); then
+        _touch_items="${touchval//，/,}"
+        IFS=',' read -r -a _items <<<"$_touch_items"
+        for _item in "${_items[@]}"; do
+          _item="${_item#"${_item%%[![:space:]]*}"}"
+          _item="${_item%"${_item##*[![:space:]]}"}"
+          [[ -n "$_item" ]] || { fail "$where: [Touch] 里有空项，检查逗号"; continue; }
+          if [[ "$_item" == /* || "$_item" == *..* ]]; then
+            fail "$where: [Touch] 必须是仓库内的相对路径，不能是绝对路径或含 ..：'$_item'"
+          fi
+        done
+      fi
+    fi
+  done < <(awk -v sep="$COOP_SEP" -v file="$rel" '
+    function add(name, text) {
+      if (name == "comments") comments = comments text
+      else if (name == "out") out = out text
+      else if (name == "accept") accept = accept text
+      else if (name == "touch") touch = touch text
+      else if (name == "open") openval = openval text
+    }
     function flush() {
-      if (open && idx ~ /^[0-9]+$/ && (!saw || !body)) print idx
-      open = 0; idx = ""; saw = 0; body = 0; lastrank = 0
+      if (inblock && idx ~ /^[0-9]+$/) {
+        printf "%s\n", \
+          idx sep valid sep state sep \
+          (comments != "") sep (out != "") sep (accept != "") sep \
+          (touch != "") sep touch sep (openval != "") sep openval sep todo
+      }
+      inblock = 0; idx = ""; valid = ""; state = ""
+      comments = ""; out = ""; accept = ""; touch = ""; openval = ""
+      todo = 0; lastrank = 0; cur = ""
     }
     NR == 1 { sub(/^\xef\xbb\xbf/, "") }
     /^[ \t]*(```|~~~)/ { fence = !fence; next }
@@ -120,12 +165,6 @@ while IFS= read -r -d '' f; do
     /^\[[A-Za-z]+\]:/ || /^\[[A-Za-z]+\]：/ {
       close_at = index($0, "]")
       name = tolower(substr($0, 2, close_at - 2))
-      value = substr($0, close_at + 1)
-      sub(/^[ \t]*/, "", value)
-      sub(/^:/, "", value)
-      sub(/^：/, "", value)
-      sub(/^[ \t]*/, "", value)
-      sub(/\r$/, "", value)
       rank = 0
       if      (name == "index")     rank = 1
       else if (name == "valid")     rank = 2
@@ -134,37 +173,38 @@ while IFS= read -r -d '' f; do
       else if (name == "title")     rank = 5
       else if (name == "gitbranch") rank = 6
       else if (name == "comments")  rank = 7
+      else if (name == "out")       rank = 8
+      else if (name == "accept")    rank = 9
+      else if (name == "touch")     rank = 10
+      else if (name == "open")      rank = 11
       else next
-      if (open && rank <= lastrank) flush()
-      open = 1; lastrank = rank
+      value = substr($0, close_at + 1)
+      sub(/^[ \t]*/, "", value); sub(/^:/, "", value); sub(/^：/, "", value)
+      sub(/^[ \t]*/, "", value); sub(/\r$/, "", value)
+      if (inblock && rank <= lastrank) flush()
+      inblock = 1; lastrank = rank; cur = name
+      if (value ~ /TODO:/) todo = 1
       if (name == "index") idx = value
-      if (name == "comments") {
-        saw = 1
-        if (value ~ /[^ \t]/) body = 1
-      }
+      else if (name == "valid") valid = value
+      else if (name == "state") state = value
+      else if (value != "") add(name, value)
       next
     }
     {
-      if (open && saw) {
-        line = $0
-        sub(/\r$/, "", line)
-        if (line ~ /[^ \t]/) body = 1
+      line = $0; sub(/\r$/, "", line)
+      if (inblock && cur != "" && line ~ /^[ \t]+[^ \t]/) {
+        if (line ~ /TODO:/) todo = 1
+        add(cur, line)
+      } else if (line ~ /^[ \t]*$/) {
+        cur = ""
+      } else {
+        cur = ""
       }
     }
     END { flush() }
   ' "$f")
 done < <(find "$COOP_ROOT" -type f \( -name '*.md' -o -name '*.markdown' \) -print0)
 
-# 占位符还在，说明效果没写
-while IFS= read -r -d '' f; do
-  rel="${f#"$COOP_ROOT"/}"
-  if coop_is_ignored "$rel"; then
-    continue
-  fi
-  if grep -n -F "TODO: 换成这条需求要达到的效果" "$f" >/dev/null; then
-    fail "$rel: [Comments] 还是占位符，换成这条需求自己的效果后再提交"
-  fi
-done < <(find "$COOP_ROOT" -type f \( -name '*.md' -o -name '*.markdown' \) -print0)
 
 # 已经进过 git 的编号，工作区里必须还在
 if git rev-parse --verify HEAD >/dev/null 2>&1; then

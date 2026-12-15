@@ -202,8 +202,11 @@ CI 至少应覆盖：
 ## 8. 工程规则
 
 - 新需求或继续已有需求时，使用 `.cursor/skills/agents-cooperation` 的协作块流程。
+- 建块后先填 `[Out]`、`[Accept]`、`[Open]`，再写代码；`[Open]` 不是 `none` 时先问清楚。
+- 写了 `[Touch]` 就只改里面的文件；没写就只改需求直接相关的文件，不实现 `[Out]` 里的东西。
+- 改动面大时，`git add` 后跑 `coop-check-scope.sh 编号 --staged`；提交说明正文写做法，并写 `Skipped:` 说明故意没做什么。
 <!-- ponytail 只要求改动尽量小。本仓库的中文注释和协作块规则仍然要遵守。 -->
-- `.cursor/skills` 里的 `ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help` 按各自 `SKILL.md` 使用。写本仓库代码时，下面的中文注释要求和协作块规则仍然有效。
+- `.cursor/skills` 里的 `code-review` 是独立审查技能，只出报告、不改代码；`ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help` 按各自 `SKILL.md` 使用。写本仓库代码时，下面的中文注释要求和协作块规则仍然有效。
 - 修 bug、改文档、改注释、改格式、改构建工具时，不建协作块。
 - 提交作者写 agent 自己：`cursor-agent` 或 `opencode-agent`，不要写成用户。
 - 提交说明第一行用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`，正文写清思路。
