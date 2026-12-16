@@ -1,6 +1,6 @@
 #include "init.h"
 #include "../utils/EnvReader.h"
-#include "../utils/ConfigReader.h"
+#include "../logger/Logger.h"
 #include <cstring>
 #include <unistd.h>
 #include <iostream>
@@ -10,6 +10,9 @@
 
 using namespace signcast::utils;
 using namespace signcast::utils::fileutil;
+using namespace signcast::utils::configvalidator;
+
+using namespace signcast::logger;
 
 namespace signcast {
 namespace system {
@@ -33,118 +36,35 @@ void Initializer::init() {
 
             if (!fileContent) {
                 std::cout << "[Init]: cannot extract file content" << std::endl;
-                return ;
-            }
-
-            // 有效的文件行内容，排除注释，空行，每一行都是key=value的行内容，禁止一行写多个！
-            std::vector<const char*> lines = extractLinesByContent(fileContent.get());
-
-            // 检测内容是否合理，合理的话采用文件配置，不合理采用默认配置
-
-            // 检测 LOGLEVEL 配置项是否合法
-            bool ans = false;
-            char* value = new char[kMaxValueSize]; // 存储配置值
-            memset(value, 0, kMaxValueSize);
-            ans = checkConfigByContent(lines, "LOGLEVEL", value, [=](const std::string& actualValue) -> bool {
-                if (actualValue == "DEBUG" ||
-                    actualValue == "INFO" ||
-                    actualValue == "WARN" ||
-                    actualValue == "ERROR") {
-                    return true;
-                }
-                return false;
-            });
-            if (ans) { // LOGLEVEL合法
-                std::cout << "[Init]: switch LOGLEVEL to " << value << " success" << std::endl;
-                switchDefaultConfigValue("LOGLEVEL", value);
             } else {
-                std::cout << "[Init]: LOGLEVEL config is illegal, turn to default config" << std::endl;
-            }
+                // 有效的文件行内容，排除注释，空行，每一行都是key=value的行内容，禁止一行写多个！
+                std::vector<const char*> lines = extractLinesByContent(fileContent.get());
 
-            // 检测LOGPATH配置项是否合法
-            ans = false; 
-            memset(value, 0, kMaxValueSize);
-            ans = checkConfigByContent(lines, "LOGPATH", value, [=](const std::string& actualValue)-> bool {
-                // 文件路径检查需要路径合法，不存在不重要，不存在自动创建
-                std::string error;
-                if (isValidPath(actualValue, error, true, ".log")) {
-                    return true;
-                }
-                std::cout << "[checkConfigByContent]: check LOGPATH failed: " << error << std::endl;
-                return false;
-            });
-            if (ans) {
-                std::cout << "[Init]: switch LOGPATH to " << value << " success" << std::endl;
-                switchDefaultConfigValue("LOGPATH", value);
-            } else {
-                std::cout << "[Init]: LOGPATH config is illegal, turn to default config" << std::endl;
+                // 检测内容是否合理，合理的话采用文件配置，不合理采用默认配置
+                checkAndSwitchConfig(lines);
             }
-
-            // 检测USECONSOLE配置项是否合法
-            ans = false;
-            memset(value, 0, kMaxValueSize);
-            ans = checkConfigByContent(lines, "USECONSOLE", value, [=](const std::string& actualValue)-> bool {
-                // 只能是true or false
-                std::string tem = actualValue;
-                for (int i = 0; i < tem.size(); i++) {
-                    tem[i] = tolower(tem[i]);
-                }
-                if (tem == "true" || tem == "false") {
-                    return true;
-                } else {
-                    return false;
-                }
-            });
-            if (ans) {
-                std::cout << "[Init]: switch USECONSOLE to " << value << " success" << std::endl;
-                switchDefaultConfigValue("USECONSOLE", value);
-            } else {
-                std::cout << "[Init]: USECONSOLE config is illegal, turn to default config" << std::endl;
-            }
-
-            // 检测PORT配置项是否合法
-            ans = false;
-            memset(value, 0, kMaxValueSize);
-            ans = checkConfigByContent(lines, "PORT", value, [=](const std::string& actualValue)-> bool {
-                int v = std::atoi(actualValue.c_str());
-                if (v >= 10001 && v <= 65535) {
-                    return true;
-                } else {
-                    return false;
-                }
-            });
-            if (ans) {
-                std::cout << "[Init]: switch PORT to " << value << " success" << std::endl;
-                switchDefaultConfigValue("PORT", value);
-            } else {
-                std::cout << "[Init]: PORT config is illegal, turn to default config" << std::endl;
-            }
-
+            
         } else {
             std::cout << "[Init]: server.conf file donot exists, turn to default config" << std::endl;
         }
     }
+
+    // 初始化Logger
+    initLogger();
 }
 
-bool Initializer::checkConfigByContent(const std::vector<const char *>& lines, const char *key, char* value, 
-                            const std::function<bool(const std::string&)>& checker) {
+std::string Initializer::findValue(const std::vector<const char*>& lines, const std::string& key) {
     for (int i = 0; i < (int)lines.size(); i++) {
-        ConfigItem item((std::string)lines[i]); // 利用构造函数解析配置项
-        if (strcmp(item.key().c_str(), key) == 0) {
-            // 找到配置项，需要确认是否合理
-            if (checker(item.value())) {
-                strcpy(value, item.value().c_str()); // 传出配置值
-                return true;
-            } else {
-                return false;
-            }
+        ConfigItem item((std::string)lines[i]);
+        if (item.key() == key) {
+            return item.value();
         }
     }
-    return false;
+    return std::string();
 }
 
 void Initializer::loadDefaultConfig() {
-    const char* defaultConfigContent = kDefaultConfig;
+    const char* defaultConfigContent = kDefaultConfig; // makefile自动生成这个默认配置
 
     m_defaultConfig.clear(); // 先清空
     // 默认配置内容
@@ -153,6 +73,22 @@ void Initializer::loadDefaultConfig() {
     for (int i = 0; i < (int)lines.size(); i++) {
         ConfigItem item((std::string)lines[i]);
         m_defaultConfig.emplace_back(item);
+    }
+}
+
+void Initializer::checkAndSwitchConfig(const std::vector<const char*>& lines) {
+    // 检测 LOGLEVEL 配置项是否合法
+    LogLevelValidator llv;
+    LogPathValidator lpv;
+    UseConsoleValidator ucv;
+    PortValidator pv;
+    ConfigValidator* validators[] = {&llv, &lpv, &ucv, &pv};
+
+    for (auto* validator : validators) {
+        std::string value = findValue(lines, validator->getKey());
+        if (validator->check(value)) {
+            switchDefaultConfigValue(validator->getKey(), value);
+        }
     }
 }
 
@@ -165,6 +101,34 @@ bool Initializer::switchDefaultConfigValue(const std::string &key,
         }
     }
     return false;
+}
+
+void Initializer::initLogger() {
+    LogLevel level = signcast::logger::util::nameToLevel(getConfig("LOGLEVEL"));
+    const std::string logPath = getConfig("LOGPATH");
+    auto equalsIgnoreCase = [](std::string_view a, std::string_view b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            if (std::tolower(static_cast<unsigned char>(a[i])) !=
+                std::tolower(static_cast<unsigned char>(b[i]))) {
+                return false;
+            }
+        }
+        return true;
+    };
+    const bool useConsole = equalsIgnoreCase(getConfig("USECONSOLE"), "true");
+    Logger::getInstance().init(level, logPath, useConsole);
+}
+
+std::string Initializer::getConfig(const std::string& key) {
+    for (int i = 0; i < m_defaultConfig.size(); i++) {
+        if(m_defaultConfig[i].key() == key) {
+            return m_defaultConfig[i].value();
+        }
+    }
+    return std::string();
 }
 
 }  // namespace system

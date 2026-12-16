@@ -10,7 +10,7 @@
 
 namespace signcast {
 namespace logger {
-namespace {
+namespace util {
 
 /*
  * @brief: 把等级变成固定的英文单词，写进日志行。
@@ -29,6 +29,19 @@ const char* levelName(LogLevel level) {
         return "ERROR";
     }
     return "UNKNOWN";
+}
+
+LogLevel nameToLevel(const std::string& name) {
+    if (name == "DEBUG") {
+        return LogLevel::DEBUG;
+    } else if (name == "INFO") {
+        return LogLevel::INFO;
+    } else if (name == "WARN") {
+        return LogLevel::WARN;
+    } else if (name == "ERROR") {
+        return LogLevel::ERROR;
+    }
+    return LogLevel::DEBUG;
 }
 
 /*
@@ -53,7 +66,7 @@ std::string localTimeText() {
     return withMillis;
 }
 
-}  // namespace
+}  // namespace util
 
 /*
  * @brief: 记下这次进程要使用的级别、日志文件和控制台开关。
@@ -108,7 +121,7 @@ void Logger::log(LogLevel level, const char *fmt, ...) {
   /* 固定成 [本地时间][等级]: 再跟一个制表符和调用方拼好的内容，等级和正文分开。
    */
   const std::string line =
-      "[ " + localTimeText() + " ][" + levelName(level) + "]:\t" + text;
+      "[ " + util::localTimeText() + " ][" + util::levelName(level) + "]:\t" + text;
   std::lock_guard<std::mutex> lock(m_writeMtx);
   if (m_console) {
     std::cerr << line << '\n';

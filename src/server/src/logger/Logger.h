@@ -14,6 +14,24 @@ enum LogLevel {
     ERROR
 };
 
+namespace util {
+
+/*
+ * @brief: 把配置里的等级名字转成枚举值。
+ * @param: name 来自配置的等级字符串
+ * @retval: DEBUG/INFO/WARN/ERROR；无法识别时返回 DEBUG
+ */
+LogLevel nameToLevel(const std::string& name);
+
+/*
+ * @brief: 把等级变成固定的英文单词，写进日志行。
+ * @param: level 这一条日志的等级
+ * @retval: DEBUG、INFO、WARN、ERROR 之一；不认识的值返回 UNKNOWN
+ */
+const char* levelName(LogLevel level);
+
+}  // namespace util
+
 class Logger {
 public: 
     Logger(const Logger&) = delete;
