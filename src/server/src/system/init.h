@@ -27,11 +27,11 @@ public:
      */
     void init();
 
-    std::string findValue(const std::vector<const char*>& lines, const std::string& key);
+    std::string findValue(const std::vector<std::string>& lines, const std::string& key);
 
     void loadDefaultConfig();
 
-    void checkAndSwitchConfig(const std::vector<const char*>& lines);
+    void checkAndSwitchConfig(const std::vector<std::string>& lines);
 
     bool switchDefaultConfigValue(const std::string& key, const std::string& value);
 

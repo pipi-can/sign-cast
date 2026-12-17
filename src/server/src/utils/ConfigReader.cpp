@@ -62,56 +62,43 @@ std::unique_ptr<char[]> extractFileContent(const std::string& filePath) {
 }
 
 /*
- * @brief: 提取char*内容行，将无效行直接删掉，比如空行，对行进行trim
- * @param: const char* content, 文件解析的字符串原始内容
- * @retval: std::vector<const char*>, 分开的行
+ * @brief: 提取配置文本里的有效行，去掉空行、注释和每行首尾空白。
+ * @param: content 以 '\0' 结尾的配置文本
+ * @retval: 有效配置行，每行形如 key=value。返回的字符串各自持有内存，调用方无需再管理缓冲
  */
-std::vector<const char *> extractLinesByContent(const char *content) {
-    const int len = strlen(content); 
-    std::vector<const char*> ans;
-    char* buffer = (char*)malloc(kMaxLineSize * sizeof(char));
-    if (!buffer) {
-        std::cout << "[ExtractLinesByContent]: alloc memory failed" << std::endl;
-        return ans;
+std::vector<std::string> extractLinesByContent(const char* content) {
+    std::vector<std::string> lines;
+    if (content == nullptr) {
+        return lines;
     }
-    memset(buffer, 0, kMaxLineSize * sizeof(char));
-    int pos = 0, cur = 0;
-    auto pushContent = [=](std::vector<const char*>& data, char* buffer, int& pos) {
-        if (pos == 0) {
-            return ;
-        }
-        buffer[pos] = '\0';
-        data.emplace_back(buffer); // 推进ans
-        memset(buffer, 0, kMaxLineSize * sizeof(char));
-        pos = 0;
-    };
-    while (cur < len) {
-        if (content[cur] == ' ' || content[cur] == '\t') {
-            // 空内容，跳过
-            cur++;
-            continue;
-        }
-        if (content[cur] == '#') {
-            // 单行注释，直接把这行全部跳过
-            while (content[cur] != '\0' && content[cur] != '\n') {
-                cur++;
-            }
-            pushContent(ans, buffer, pos);
-            cur++;
-        } 
-        if (content[cur] == '\n' || content[cur] == '\0') {
-            // 读取一行完成了或者到了文件末尾了，这里已经不可能是注释了
-            pushContent(ans, buffer, pos);
-            cur++;
-        } else {
-            // 这里只可能是内容了
-            buffer[pos++] = content[cur++];
-        }
-    }    
 
-    free(buffer);
-    buffer = nullptr;
-    return ans;
+    std::string current;
+    auto pushLine = [&]() {
+        const std::string line = trim(current);
+        current.clear();
+        if (line.empty() || line[0] == '#') {
+            return;
+        }
+        lines.emplace_back(line);
+    };
+
+    for (const char* p = content; *p != '\0'; ++p) {
+        if (*p == '\n') {
+            pushLine();
+        } else if (*p == '\r') {
+            // 忽略 Windows 换行里的 \r
+        } else if (*p == '#') {
+            // 注释到行尾，丢弃 '#' 之后的内容
+            while (*(p + 1) != '\0' && *(p + 1) != '\n') {
+                ++p;
+            }
+            pushLine();
+        } else {
+            current.push_back(*p);
+        }
+    }
+    pushLine();
+    return lines;
 }
 
 bool isValidPath(const std::string& path, std::string& error, 

@@ -95,44 +95,44 @@ void Logger::init(LogLevel level, const std::string &logFile, bool useConsole) {
 }
 
 void Logger::log(LogLevel level, const char *fmt, ...) {
-  /* 没格式串，或者这条比设置的级别更轻，就不写。 */
-  if (fmt == nullptr || level < m_level) {
-    return;
-  }
+    /* 没格式串，或者这条比设置的级别更轻，就不写。 */
+    if (fmt == nullptr || level < m_level || m_initialized == false) {
+        return;
+    }
 
-  va_list args;
-  va_start(args, fmt);
-  va_list argsCopy;
-  va_copy(argsCopy, args);
-  const int length = std::vsnprintf(nullptr, 0, fmt, args);
-  va_end(args);
-  if (length < 0) {
+    va_list args;
+    va_start(args, fmt);
+    va_list argsCopy;
+    va_copy(argsCopy, args);
+    const int length = std::vsnprintf(nullptr, 0, fmt, args);
+    va_end(args);
+    if (length < 0) {
+        va_end(argsCopy);
+        return;
+    }
+
+    std::string text(static_cast<std::size_t>(length), '\0');
+    if (length > 0) {
+        std::vsnprintf(text.data(), static_cast<std::size_t>(length) + 1, fmt,
+                    argsCopy);
+    }
     va_end(argsCopy);
-    return;
-  }
 
-  std::string text(static_cast<std::size_t>(length), '\0');
-  if (length > 0) {
-    std::vsnprintf(text.data(), static_cast<std::size_t>(length) + 1, fmt,
-                   argsCopy);
-  }
-  va_end(argsCopy);
-
-  /* 固定成 [本地时间][等级]: 再跟一个制表符和调用方拼好的内容，等级和正文分开。
-   */
-  const std::string line =
-      "[ " + util::localTimeText() + " ][" + util::levelName(level) + "]:\t" + text;
-  std::lock_guard<std::mutex> lock(m_writeMtx);
-  if (m_console) {
-    std::cerr << line << '\n';
-  }
-  if (m_logFile.empty()) {
-    return;
-  }
-  std::ofstream file(m_logFile, std::ios::app);
-  if (file) {
-    file << line << '\n';
-  }
+    /* 固定成 [本地时间][等级]: 再跟一个制表符和调用方拼好的内容，等级和正文分开。
+    */
+    const std::string line =
+        "[ " + util::localTimeText() + " ][" + util::levelName(level) + "]:\t" + text;
+    std::lock_guard<std::mutex> lock(m_writeMtx);
+    if (m_console) {
+        std::cerr << line << '\n';
+    }
+    if (m_logFile.empty()) {
+        return;
+    }
+    std::ofstream file(m_logFile, std::ios::app);
+    if (file) {
+        file << line << '\n';
+    }
 }
 
 }  // namespace logger

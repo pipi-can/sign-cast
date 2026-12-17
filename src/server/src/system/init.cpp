@@ -27,24 +27,26 @@ void Initializer::init() {
     // 在这里加入默认配置读取，初始化覆盖这个默认配置即可
     loadDefaultConfig();
 
+    // 从环境变量读取配置文件路径
     static const char* serverConfigFile = EnvReader::getEnvValue("SERVER_CONFIG");
 
     if (serverConfigFile != nullptr && strlen(serverConfigFile) > 0) {
         if (access(serverConfigFile, F_OK) == 0) {
-            // 这个路径存在，智能指针接管生命周期
+            // 这个路径存在，智能指针接管生命周期，配置文件有效
             std::unique_ptr<char[]> fileContent = extractFileContent(serverConfigFile);
 
             if (!fileContent) {
                 std::cout << "[Init]: cannot extract file content" << std::endl;
             } else {
                 // 有效的文件行内容，排除注释，空行，每一行都是key=value的行内容，禁止一行写多个！
-                std::vector<const char*> lines = extractLinesByContent(fileContent.get());
+                std::vector<std::string> lines = extractLinesByContent(fileContent.get());
 
                 // 检测内容是否合理，合理的话采用文件配置，不合理采用默认配置
                 checkAndSwitchConfig(lines);
             }
             
         } else {
+            // 这个路径不存在
             std::cout << "[Init]: server.conf file donot exists, turn to default config" << std::endl;
         }
     }
@@ -53,9 +55,9 @@ void Initializer::init() {
     initLogger();
 }
 
-std::string Initializer::findValue(const std::vector<const char*>& lines, const std::string& key) {
+std::string Initializer::findValue(const std::vector<std::string>& lines, const std::string& key) {
     for (int i = 0; i < (int)lines.size(); i++) {
-        ConfigItem item((std::string)lines[i]);
+        ConfigItem item(lines[i]);
         if (item.key() == key) {
             return item.value();
         }
@@ -68,15 +70,15 @@ void Initializer::loadDefaultConfig() {
 
     m_defaultConfig.clear(); // 先清空
     // 默认配置内容
-    std::vector<const char*> lines = extractLinesByContent(defaultConfigContent);
+    std::vector<std::string> lines = extractLinesByContent(defaultConfigContent);
 
     for (int i = 0; i < (int)lines.size(); i++) {
-        ConfigItem item((std::string)lines[i]);
+        ConfigItem item(lines[i]);
         m_defaultConfig.emplace_back(item);
     }
 }
 
-void Initializer::checkAndSwitchConfig(const std::vector<const char*>& lines) {
+void Initializer::checkAndSwitchConfig(const std::vector<std::string>& lines) {
     // 检测 LOGLEVEL 配置项是否合法
     LogLevelValidator llv;
     LogPathValidator lpv;

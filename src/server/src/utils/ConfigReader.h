@@ -18,8 +18,8 @@ const int kMaxKeySize   = 256; // key和value最大只能256个字节，当然�
 // 提取文件内容
 std::unique_ptr<char[]> extractFileContent(const std::string& filePath);
 
-// 提取原始字符串内容变成行
-std::vector<const char*> extractLinesByContent(const char* content);
+// 提取原始字符串内容变成行，去掉空行和注释，每行形如 key=value
+std::vector<std::string> extractLinesByContent(const char* content);
 
 // 检查一个字符串是否是合规的文件路径，不要求文件必须存在
 bool isValidPath(const std::string& path, std::string& error, bool isAbsolute = true, 
