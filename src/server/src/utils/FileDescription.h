@@ -5,6 +5,10 @@ namespace signcast {
 namespace utils {
 namespace filedescription {
 
+namespace util {
+bool setNonBlock(int fd);
+}
+
 // 用于接管已经被open的fd，配合智能指针实现自动close
 class FileDescription {
 public: 
@@ -17,6 +21,8 @@ public:
     FileDescription& operator=(const FileDescription&) = delete;
 
     int getFd() const { return m_fd; } 
+
+    bool setNonBlock(); 
 private: 
     int m_fd; // 原始fd
 };

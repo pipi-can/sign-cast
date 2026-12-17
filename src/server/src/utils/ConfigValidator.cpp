@@ -2,6 +2,8 @@
 #include "ConfigReader.h"
 
 #include <cctype>
+#include <cerrno>
+#include <climits>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -47,6 +49,26 @@ bool PortValidator::check(const std::string& value) {
         return false;
     }
     return port >= 10001 && port <= 65535;
+}
+
+bool MaxConnectionsValidator::check(const std::string& value) {
+    if (value.empty()) {
+        return false;
+    }
+    // 只接受纯数字，避免 "10abc"、"+10"、"-1" 这类值
+    for (unsigned char ch : value) {
+        if (!std::isdigit(ch)) {
+            return false;
+        }
+    }
+    errno = 0;
+    char* end = nullptr;
+    const long count = std::strtol(value.c_str(), &end, 10);
+    if (errno == ERANGE || end == value.c_str() || *end != '\0') {
+        return false;
+    }
+    // 不大于 int 上限，大于0
+    return count >= 1 && count <= INT_MAX;
 }
 
 }  // namespace configvalidator

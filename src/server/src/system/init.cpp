@@ -1,10 +1,12 @@
 #include "init.h"
 #include "../utils/EnvReader.h"
 #include "../logger/Logger.h"
+#include <cstdlib>
 #include <cstring>
 #include <unistd.h>
 #include <iostream>
 #include <memory>
+#include "../server/Server.h"
 
 #include "../../build/auto_gen/default_config.h" // 自动生成
 
@@ -13,6 +15,8 @@ using namespace signcast::utils::fileutil;
 using namespace signcast::utils::configvalidator;
 
 using namespace signcast::logger;
+
+using namespace signcast::server;
 
 namespace signcast {
 namespace system {
@@ -52,7 +56,15 @@ void Initializer::init() {
     }
 
     // 初始化Logger
-    initLogger();
+    bool initRes = initLogger();
+    if (initRes) {
+        logger::Logger::getInstance().log(logger::INFO, "init logger success");
+    }
+    // 初始化服务器
+    initRes = initServer();
+    if (initRes) {
+        logger::Logger::getInstance().log(logger::INFO, "init server success");
+    }
 }
 
 std::string Initializer::findValue(const std::vector<std::string>& lines, const std::string& key) {
@@ -79,12 +91,13 @@ void Initializer::loadDefaultConfig() {
 }
 
 void Initializer::checkAndSwitchConfig(const std::vector<std::string>& lines) {
-    // 检测 LOGLEVEL 配置项是否合法
+    // 检测 所有 配置项是否合法
     LogLevelValidator llv;
     LogPathValidator lpv;
     UseConsoleValidator ucv;
     PortValidator pv;
-    ConfigValidator* validators[] = {&llv, &lpv, &ucv, &pv};
+    MaxConnectionsValidator mcv;
+    ConfigValidator* validators[] = {&llv, &lpv, &ucv, &pv, &mcv};
 
     for (auto* validator : validators) {
         std::string value = findValue(lines, validator->getKey());
@@ -105,7 +118,7 @@ bool Initializer::switchDefaultConfigValue(const std::string &key,
     return false;
 }
 
-void Initializer::initLogger() {
+bool Initializer::initLogger() {
     LogLevel level = signcast::logger::util::nameToLevel(getConfig("LOGLEVEL"));
     const std::string logPath = getConfig("LOGPATH");
     auto equalsIgnoreCase = [](std::string_view a, std::string_view b) {
@@ -122,6 +135,29 @@ void Initializer::initLogger() {
     };
     const bool useConsole = equalsIgnoreCase(getConfig("USECONSOLE"), "true");
     Logger::getInstance().init(level, logPath, useConsole);
+    return true;
+}
+
+bool Initializer::initServer() {
+    std::string strMaxConn = getConfig("MAXCONNECTIONS");
+    std::string strPort = getConfig("PORT");
+    errno = 0;
+    char* end = nullptr;
+    long maxConnections = std::strtol(strMaxConn.c_str(), &end, 10);
+    if (errno == ERANGE || end == strMaxConn.c_str() || *end != '\0') {
+        Logger::getInstance().log(LogLevel::ERROR, "MAXCONNECTIONS config invalid, value: %s", strMaxConn.c_str());
+        return false;
+    }
+    errno = 0;
+    end = nullptr;
+    long port = std::strtol(strPort.c_str(), &end, 10);
+    if (errno == ERANGE || end == strPort.c_str() || *end != '\0') {
+        Logger::getInstance().log(LogLevel::ERROR, "PORT config invalid, value: %s", strPort.c_str());
+        return false;
+    }
+
+    server::Server::getInstance().init(static_cast<int>(maxConnections), static_cast<int>(port));
+    return true;
 }
 
 std::string Initializer::getConfig(const std::string& key) {

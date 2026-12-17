@@ -6,8 +6,6 @@
 #include "../utils/ConfigValidator.h"
 #include "../utils/ConfigReader.h"
 
-using namespace signcast::utils;
-
 namespace signcast {
 namespace system {
 
@@ -35,16 +33,18 @@ public:
 
     bool switchDefaultConfigValue(const std::string& key, const std::string& value);
 
-    std::vector<ConfigItem> defaultConfig() { return m_defaultConfig; }
+    std::vector<signcast::utils::ConfigItem> defaultConfig() { return m_defaultConfig; }
 
-    void initLogger();
+    bool initLogger();
+
+    bool initServer();
 
     std::string getConfig(const std::string& key);
 private:
     Initializer() = default;
     ~Initializer() = default;
 
-    std::vector<ConfigItem> m_defaultConfig;
+    std::vector<signcast::utils::ConfigItem> m_defaultConfig;
 };
 
 }  // namespace system

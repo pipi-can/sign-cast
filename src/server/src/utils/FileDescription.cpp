@@ -1,12 +1,30 @@
 #include "FileDescription.h"
 
+#include <fcntl.h>
 #include <iostream> 
 #include <stdexcept>
 #include <unistd.h>
 
 namespace signcast {
 namespace utils {
+
 namespace filedescription {
+
+namespace util {
+bool setNonBlock(int fd) {
+    if (fd < 0) {
+        return false;
+    }
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags == -1) {
+        return false;
+    }    
+    if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) == -1) {
+        return false;
+    }
+    return true;
+}
+} // util
 
 FileDescription::FileDescription(int fd) {
     if (fd < 0) {
@@ -20,6 +38,10 @@ FileDescription::~FileDescription() {
         close(m_fd);
         m_fd = -1;
     }
+}
+
+bool FileDescription::setNonBlock() {
+    return util::setNonBlock(m_fd);
 }
 
 } // namespace filedescription

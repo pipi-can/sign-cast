@@ -54,6 +54,14 @@ public:
     bool check(const std::string& value) override;
 };
 
+// MAXCONNECTIONS: 服务端最大链接数，是个正整数就行了
+class MaxConnectionsValidator: public ConfigValidator {
+public: 
+    MaxConnectionsValidator(): ConfigValidator("MAXCONNECTIONS") {}
+
+    bool check(const std::string& value) override;
+};
+
 } // configvalidator
 
 } // utils
