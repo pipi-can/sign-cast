@@ -1,5 +1,10 @@
 #include "Server.h"
 
+#include <asm-generic/errno-base.h>
+#include <unistd.h>
+#include <sys/epoll.h>
+#include <sys/types.h>
+
 namespace signcast {
 namespace server {
 

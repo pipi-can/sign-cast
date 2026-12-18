@@ -60,6 +60,7 @@ void Initializer::init() {
     if (initRes) {
         logger::Logger::getInstance().log(logger::INFO, "init logger success");
     }
+
     // 初始化服务器
     initRes = initServer();
     if (initRes) {
@@ -143,6 +144,7 @@ bool Initializer::initServer() {
     std::string strPort = getConfig("PORT");
     errno = 0;
     char* end = nullptr;
+    // 获取最大连接数配置项
     long maxConnections = std::strtol(strMaxConn.c_str(), &end, 10);
     if (errno == ERANGE || end == strMaxConn.c_str() || *end != '\0') {
         Logger::getInstance().log(LogLevel::ERROR, "MAXCONNECTIONS config invalid, value: %s", strMaxConn.c_str());
@@ -150,6 +152,7 @@ bool Initializer::initServer() {
     }
     errno = 0;
     end = nullptr;
+    // 获取端口配置项
     long port = std::strtol(strPort.c_str(), &end, 10);
     if (errno == ERANGE || end == strPort.c_str() || *end != '\0') {
         Logger::getInstance().log(LogLevel::ERROR, "PORT config invalid, value: %s", strPort.c_str());

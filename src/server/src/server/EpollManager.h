@@ -21,7 +21,7 @@ public:
 
     bool rmEvent(int fd);
 
-    void wait();
+    void wait(int maxConnections);
 private: 
     EpollManager();
     ~EpollManager();

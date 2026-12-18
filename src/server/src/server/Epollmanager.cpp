@@ -9,7 +9,10 @@
 #include <stdexcept>
 #include <string>
 
+#include "../logger/Logger.h"
+
 using namespace signcast::utils::filedescription;
+using namespace signcast::logger;
 namespace signcast {
 namespace server {
 
@@ -37,8 +40,32 @@ bool EpollManager::rmEvent(int fd) {
     return true;
 }
 
-void EpollManager::wait() {
+void EpollManager::wait(int maxConnections) {
+    struct epoll_event events[maxConnections];
 
+    while (1) {
+        int readyFds = epoll_wait(m_epollFd, events, maxConnections, -1);
+        if (readyFds == -1) {
+            if (errno == EINTR) {
+                continue;
+            } else {
+                Logger::getInstance().log(LogLevel::ERROR, "epoll_wait failed: %s", std::strerror(errno));
+                return ;
+            }
+        } else {
+            Logger::getInstance().log(LogLevel::INFO, "%d events recieved", readyFds);
+            for (int i = 0; i < readyFds; i++) {
+                struct epoll_event& ev = events[i];
+                int fd = ev.data.fd;
+                if (fd == -1) {
+                    Logger::getInstance().log(LogLevel::WARN, "invalid fd");
+                    continue;
+                } else {
+                    
+                }
+            }
+        }
+    }
 }
 
 EpollManager::EpollManager() : m_epollFd(-1) {
