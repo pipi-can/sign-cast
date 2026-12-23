@@ -9,6 +9,13 @@
 namespace signcast {
 namespace server {
 
+class ClientInfo {
+public: 
+
+private: 
+
+};
+
 class SocketManager {
 public: 
 
@@ -18,6 +25,8 @@ public:
     static SocketManager& getInstance();
 
     bool init(int port, int maxConnections);
+
+    void handleNewClientConnecttion();
 
     int getSocketFd() const { return m_socketFd; }
     int getPort() const { return m_port; }

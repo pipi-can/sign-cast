@@ -1,7 +1,10 @@
 #include "SocketManager.h"
 
+#include <asm-generic/errno-base.h>
+#include <asm-generic/errno.h>
 #include <asm-generic/socket.h>
 #include <memory>
+#include <sys/epoll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <cerrno>
@@ -12,9 +15,12 @@
 #include <sys/types.h>
 
 #include "../logger/Logger.h"
+#include "EpollManager.h"
 
 using namespace signcast::logger;
 using namespace signcast::utils::filedescription;
+using namespace signcast::utils::filedescription::util;
+using namespace signcast::logger;
 
 namespace signcast {
 namespace server {
@@ -64,6 +70,27 @@ bool SocketManager::init(int port, int maxConnections) {
 
     Logger::getInstance().log(LogLevel::INFO, "socket init success");
     return true;
+}
+
+void SocketManager::handleNewClientConnecttion() {
+    struct sockaddr_in clientInfo;
+    while (true) {
+        memset(&clientInfo, 0, sizeof(clientInfo));
+        socklen_t sockLen = sizeof(clientInfo);
+        int newClientFd = accept(m_socketFd, (struct sockaddr*)(&clientInfo), &sockLen);
+        if (newClientFd < 0) {
+            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                break;
+            } else {
+                Logger::getInstance().log(LogLevel::ERROR, "accept new client failed: %s", std::strerror(errno));
+                return ;
+            }
+        } else {
+            Logger::getInstance().log(LogLevel::DEBUG, "accept new client success: %d", newClientFd);
+            setNonBlock(newClientFd);
+            EpollManager::getInstance().addEvent(newClientFd, EPOLLET | EPOLLIN);
+        }
+    }
 }
 
 SocketManager::SocketManager() : m_socketFd(-1), m_port(-1), m_maxConnections(-1) {

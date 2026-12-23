@@ -9,10 +9,13 @@
 #include <stdexcept>
 #include <string>
 
+#include "SocketManager.h"
+
 #include "../logger/Logger.h"
 
 using namespace signcast::utils::filedescription;
 using namespace signcast::logger;
+using namespace signcast::utils::filedescription::util;
 namespace signcast {
 namespace server {
 
@@ -22,6 +25,9 @@ EpollManager& EpollManager::getInstance() {
 }
 
 bool EpollManager::addEvent(int fd, uint32_t events) {
+    if (isNonBlock(fd)) { // 未开启非阻塞就开启
+        setNonBlock(fd);
+    }
     struct epoll_event ev;
     ev.events = events;
     ev.data.fd = fd;
@@ -61,7 +67,10 @@ void EpollManager::wait(int maxConnections) {
                     Logger::getInstance().log(LogLevel::WARN, "invalid fd");
                     continue;
                 } else {
-                    
+                    // events come on
+                    if (fd == SocketManager::getInstance().getSocketFd()) {
+                        SocketManager::getInstance().handleNewClientConnecttion();
+                    }
                 }
             }
         }

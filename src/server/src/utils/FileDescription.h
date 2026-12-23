@@ -7,6 +7,8 @@ namespace filedescription {
 
 namespace util {
 bool setNonBlock(int fd);
+
+bool isNonBlock(int fd);
 }
 
 // 用于接管已经被open的fd，配合智能指针实现自动close

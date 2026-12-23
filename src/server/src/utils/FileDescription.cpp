@@ -24,6 +24,17 @@ bool setNonBlock(int fd) {
     }
     return true;
 }
+
+bool isNonBlock(int fd) {
+    if (fd < 0) {
+        return false;
+    }
+    int flags = fcntl(fd, F_GETFL, 0);
+    if (flags == -1) {
+        return false;
+    }
+    return (flags | O_NONBLOCK) == 1;
+}
 } // util
 
 FileDescription::FileDescription(int fd) {
