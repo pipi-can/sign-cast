@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 把一条已完成的协作块标成 done。只改 [State]，不动效果正文。
+# @brief: 把一条已完成的协作块标成 done。只改 [STATE]，不动效果正文。
 # @param: $1 编号
 # @retval: 0 已改或本来就是 done；1 找不到、已取消或状态不对；2 参数不对
 
@@ -31,11 +31,11 @@ case "$state" in
     ;;
   open) ;;
   "")
-    printf '协作块 %s 缺 [State]，先补 [State]: open 再关闭。\n' "$id" >&2
+    printf '协作块 %s 缺 [STATE]，先补 [STATE]: open 再关闭。\n' "$id" >&2
     exit 1
     ;;
   *)
-    printf '协作块 %s 的 [State] 是 %s，不能标成 done。\n' "$id" "$state" >&2
+    printf '协作块 %s 的 [STATE] 是 %s，不能标成 done。\n' "$id" "$state" >&2
     exit 1
     ;;
 esac
@@ -47,14 +47,14 @@ trap 'rm -f "$tmp"' EXIT
 awk -v id="$id" '
   function idval(line, v) {
     v = line
-    sub(/^\[[Ii]ndex\][:：][ \t]*/, "", v)
+    sub(/^\[INDEX\][:：][ \t]*/, "", v)
     sub(/[ \t\r]+$/, "", v)
     return v
   }
   /^[ \t]*(```|~~~)/ { print; fence = !fence; next }
   fence { print; next }
-  /^\[[Ii]ndex\][:：]/ { inblock = (idval($0) == id) }
-  inblock && /^\[[Ss]tate\][:：]/ { print "[State]: done"; next }
+  /^\[INDEX\][:：]/ { inblock = (idval($0) == id) }
+  inblock && /^\[STATE\][:：]/ { print "[STATE]: done"; next }
   { print }
 ' "$file" > "$tmp"
 

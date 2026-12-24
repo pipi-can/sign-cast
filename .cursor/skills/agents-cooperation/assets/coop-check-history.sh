@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 检查提交历史里的 Cooperate-block 是否合法。CI 用；默认检查 HEAD 可达的所有提交。
+# @brief: 检查提交历史里的 Cooperate-block 是否合法。需要时手动跑；默认检查 HEAD 可达的所有提交。
 # @param: $1 可选，git rev-list 的范围，例如 origin/main..HEAD
 # @retval: 0 全部通过；1 有错误；2 参数不对
 

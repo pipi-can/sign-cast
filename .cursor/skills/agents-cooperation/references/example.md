@@ -10,52 +10,46 @@
 2. 关键字匹配标题和正文，还是只匹配标题？
 3. 清空输入后是恢复完整列表，还是保持空白？
 
-用户回答后，用一段话回放；确认后再建块。仍然没定的写进 `[Open]`，不要靠猜。
+用户回答后，用一段话回放；确认后再建块。仍然没定的写进 `[OPEN]`，不要靠猜。
 
 ## 协作块
 
 追加到仓库根目录的 `coop-ledger/search.md` 之后，长这样。`search.md` 只是主题文件名的例子：
 
 ```
-[Index]: 3
-[Valid]: true
-[State]: open
-[Author]: cursor-agent
-[Title]: 列表按关键字过滤
-[GitBranch]: main
-[Comments]:
+[INDEX]: 3
+[VALID]: true
+[STATE]: open
+[AUTHOR]: cursor-agent
+[TITLE]: 列表按关键字过滤
+[GITBRANCH]: main
+[COMMENTS]:
   用户在搜索框输入关键字后，列表只保留标题或正文里包含该关键字的条目。
   关键字为空时恢复完整列表。
-[Out]:
+[OUT]:
   不做后端搜索，不改接口。
   不加排序、分页、高亮和输入防抖。
-[Accept]:
+[ACCEPT]:
   GIVEN 列表已加载，WHEN 输入 abc，THEN 只剩标题或正文含 abc 的条目。
   GIVEN 有关键字，WHEN 清空输入，THEN 恢复完整列表。
-[Open]: none
+[OPEN]: none
 ```
 
-需要限制改动文件时，把 `[Touch]` 写在 `[Accept]` 和 `[Open]` 之间，例如：
+需求取消时不删这块，用 `<本技能目录>/assets/coop-cancel.sh 3 "客户不再需要这个功能"`，会改成：
 
 ```
-[Touch]: src/client/list.js, tests/list.test.js
-```
-
-需求取消时不删这块，用 `agents-cooperation/assets/coop-cancel.sh 3 "客户不再需要这个功能"`，会改成：
-
-```
-[Index]: 3
-[Valid]: false
-[State]: cancelled
-[Author]: cursor-agent
-[Title]: 列表按关键字过滤
-[GitBranch]: main
-[Comments]:
+[INDEX]: 3
+[VALID]: false
+[STATE]: cancelled
+[AUTHOR]: cursor-agent
+[TITLE]: 列表按关键字过滤
+[GITBRANCH]: main
+[COMMENTS]:
   [已取消] 客户不再需要这个功能
   用户在搜索框输入关键字后，列表只保留标题或正文里包含该关键字的条目。
 ```
 
-扫块的 agent 看到 `[Valid]: false` 就停，不读后面的效果。
+扫块的 agent 看到 `[VALID]: false` 就停，不读后面的效果。
 
 ## 提交说明
 

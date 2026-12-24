@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # @brief: 各协作块脚本共用的解析。不要直接执行。
 #         协作块固定在仓库根目录的 coop-ledger/，避免和技能目录 agents-cooperation 撞名。
-#         字段顺序：Index < Valid < State < Author < Title < GitBranch < Comments
-#                   < Out < Accept < Touch < Open。
+#         字段名必须全大写，顺序：INDEX < VALID < STATE < AUTHOR < TITLE < GITBRANCH
+#                   < COMMENTS < OUT < ACCEPT < OPEN。
 #         没有 GitCommitIds。提交号用提交说明里的 Cooperate-block 去 git log 查。
 
 # 不能用 TAB 当分隔符，空字段会被 bash 吃掉。
@@ -16,6 +16,16 @@ COOP_ROOT="$_coop_git_root/coop-ledger"
 unset _coop_git_root
 COOP_LOCK_DIR="${COOP_LOCK_DIR:-$COOP_ROOT/.index.lock.d}"
 
+# @brief: 去掉字符串首尾空白。字段续行会把缩进拼进值里，比较 none 前必须先去掉。
+# @param: $1 原始字符串，可空
+# @retval: 标准输出去掉首尾空白后的字符串
+coop_trim() {
+  local s="${1-}"
+  s="${s#"${s%%[![:space:]]*}"}"
+  s="${s%"${s##*[![:space:]]}"}"
+  printf '%s\n' "$s"
+}
+
 # @brief: 以 _ 开头的路径不是协作块，跳过。
 # @param: $1 相对 coop-ledger/ 的路径
 # @retval: 0 要跳过，1 要解析
@@ -26,8 +36,9 @@ coop_is_ignored() {
   esac
 }
 
-# @brief: 扫出所有块，一行一块。不读 [Comments] 正文，避免废弃块占上下文。
-#         列顺序：文件、Index、Valid、State、Author、Title、GitBranch
+# @brief: 扫出所有块，一行一块。不读 [COMMENTS] 正文，避免废弃块占上下文。
+#         列顺序：文件、INDEX、VALID、STATE、AUTHOR、TITLE、GITBRANCH
+#         字段名只认全大写，[Index] 这种写法直接忽略。文件清单不进协作块，改动看 git。
 # @retval: 标准输出，每行用 COOP_SEP 分隔；目录不存在时什么都不输出
 coop_scan_rows() {
   local f rel
@@ -37,9 +48,9 @@ coop_scan_rows() {
     coop_is_ignored "$rel" && continue
     awk -v file="$rel" -v sep="$COOP_SEP" '
       BEGIN {
-        R["index"] = 1; R["valid"] = 2; R["state"] = 3
-        R["author"] = 4; R["title"] = 5; R["gitbranch"] = 6; R["comments"] = 7
-        R["out"] = 8; R["accept"] = 9; R["touch"] = 10; R["open"] = 11
+        R["INDEX"] = 1; R["VALID"] = 2; R["STATE"] = 3
+        R["AUTHOR"] = 4; R["TITLE"] = 5; R["GITBRANCH"] = 6; R["COMMENTS"] = 7
+        R["OUT"] = 8; R["ACCEPT"] = 9; R["OPEN"] = 10
       }
       function flush() {
         if (open) printf "%s%s%s%s%s%s%s%s%s%s%s%s%s\n", \
@@ -50,9 +61,9 @@ coop_scan_rows() {
       NR == 1 { sub(/^\xef\xbb\xbf/, "") }
       /^[ \t]*(```|~~~)/ { in_fence = !in_fence; next }
       in_fence { next }
-      /^\[[A-Za-z]+\]:/ || /^\[[A-Za-z]+\]：/ {
+      /^\[[A-Z]+\]:/ || /^\[[A-Z]+\]：/ {
         close_at = index($0, "]")
-        name = tolower(substr($0, 2, close_at - 2))
+        name = substr($0, 2, close_at - 2)
         if (!(name in R)) next
         value = substr($0, close_at + 1)
         sub(/^[ \t]*/, "", value)
@@ -62,12 +73,12 @@ coop_scan_rows() {
         sub(/\r$/, "", value)
         if (open && R[name] <= lastrank) flush()
         open = 1; lastrank = R[name]
-        if      (name == "index")     idx = value
-        else if (name == "valid")     valid = value
-        else if (name == "state")     state = value
-        else if (name == "author")    author = value
-        else if (name == "title")     title = value
-        else if (name == "gitbranch") branch = value
+        if      (name == "INDEX")     idx = value
+        else if (name == "VALID")     valid = value
+        else if (name == "STATE")     state = value
+        else if (name == "AUTHOR")    author = value
+        else if (name == "TITLE")     title = value
+        else if (name == "GITBRANCH") branch = value
         next
       }
       END { flush() }
@@ -141,6 +152,53 @@ coop_find_block_file() {
   done < <(coop_scan_rows)
   [[ -n "$found" ]] || { printf '没有编号 %s 的协作块。\n' "$want" >&2; return 1; }
   printf '%s\n' "$found"
+}
+
+# @brief: 读取指定编号那一块自己的 [OPEN] 值。
+#         一个文件可以有多块，所以必须按编号定位，不能读文件里出现的第一个 [OPEN]。
+#         字段名只认全大写的 [INDEX] 和 [OPEN]。
+# @param: $1 编号，来自提交说明里的 Cooperate-block
+# @retval: 标准输出该块的 [OPEN] 正文，没有这个字段时输出空行；找不到块则返回 1
+coop_block_open() {
+  local want="$1" file openval
+  file="$(coop_find_block_file "$want")" || return 1
+  # 先按编号取出原文，再去掉续行缩进，避免把“  none”误判成未决问题。
+  openval="$(awk -v want="$want" '
+    # 从 [INDEX] 行取出编号，去掉空白和 CR。
+    function idval(line, v) {
+      v = line
+      sub(/^\[INDEX\][:：][ \t]*/, "", v)
+      sub(/[ \t\r]+$/, "", v)
+      return v
+    }
+    NR == 1 { sub(/^\xef\xbb\xbf/, "") }
+    /^[ \t]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^\[INDEX\][:：]/ {
+      inblock = (idval($0) == want)
+      inopen = 0
+      next
+    }
+    inblock && /^\[OPEN\][:：]/ {
+      v = $0
+      sub(/^\[OPEN\][:：][ \t]*/, "", v)
+      sub(/[ \t\r]+$/, "", v)
+      openval = v
+      inopen = 1
+      found = 1
+      next
+    }
+    # 续行缩进两个空格，拼回同一条 [OPEN]。
+    inblock && inopen && /^[ \t]+[^ \t]/ {
+      line = $0
+      sub(/\r$/, "", line)
+      openval = openval line
+      next
+    }
+    { inopen = 0 }
+    END { if (found) print openval }
+  ' "$COOP_ROOT/$file")"
+  coop_trim "$openval"
 }
 
 # @brief: 读取一条块当前的 Valid 和 State。一行一块，方便 close/cancel 判断。

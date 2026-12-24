@@ -1,6 +1,5 @@
-# 脚本和钩子必须在 Linux / Git Bash 下按 LF 执行，避免 Windows 检出后 shebang 失效。
+# 脚本必须在 Linux / Git Bash 下按 LF 执行，避免 Windows 检出后 shebang 失效。
 *.sh text eol=lf
-.githooks/* text eol=lf
 .cursor/skills/**/*.sh text eol=lf
 
 # Windows 启动器用 CRLF，cmd.exe 对标签和 goto 更稳。

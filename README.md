@@ -126,7 +126,7 @@ sign-cast/
 
 <!-- ponytail 六个技能已放进 .cursor/skills，和协作技能、frontend-design 放在一起。三端源码仍然还没加入。 -->
 <!-- 三端空目录已放到 src/ 下。协议目录和三端源码仍然还没写。 -->
-当前仓库先放项目说明、`AGENTS.md`、`.cursor/skills` 里的技能、CI 配置，以及 `src/device`、`src/client`、`src/server` 三个空目录。三端源码和 `protocol/` 还没加入。下面先写克隆后必须完成的协作环境步骤；三端代码加入后，再在对应目录补构建和运行说明。
+当前仓库先放项目说明、`AGENTS.md`、`.cursor/skills` 里的技能，以及 `src/device`、`src/client`、`src/server` 三个空目录。三端源码和 `protocol/` 还没加入。下面先写克隆后必须完成的协作环境步骤；三端代码加入后，再在对应目录补构建和运行说明。
 
 ## 克隆后先做
 
@@ -139,19 +139,14 @@ cd sign-cast
 
 Windows 上用 Git Bash 执行下面的命令。需要 Git 和 Git Bash（或 Linux/macOS 的 Bash 4+）；脚本使用常见的 `find`、`awk`、`sed`、`grep`，不依赖 Python 或 Node。
 
-### 2. 每个克隆启用一次钩子
+### 2. 提交前由 agent 自己检查
 
-```bash
-git config core.hooksPath .githooks
-git config --get core.hooksPath
-```
+协作块检查不依赖 Git 钩子。agent 在 `git commit` 前自己运行技能目录里的脚本：
 
-最后一条应输出 `.githooks`。这条配置只对当前克隆生效，不会提交到仓库。
+- `coop-lint.sh`：检查协作块格式、占位符、缺字段和删除。
+- `coop-check-commit-msg.sh`：提交说明写了 `Cooperate-block` 时，检查它是否顶格、是否在末尾、编号是否存在、有没有正文，以及被引用的块还有没有未决的 `[OPEN]`。
 
-启用后：
-
-- `pre-commit` 会在提交前跑 `coop-lint.sh`，检查协作块格式、占位符、缺字段和删除。
-- `commit-msg` 会检查 `Cooperate-block: 编号` 是否顶格、是否在提交说明末尾、编号是否存在、提交有没有正文，以及被引用的块还有没有未决的 `[Open]`。
+检查通过后再提交。
 
 ### 3. 验证协作脚本
 
@@ -160,7 +155,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-lint.sh -q
 bash .cursor/skills/agents-cooperation/assets/coop-selftest.sh
 ```
 
-还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。CI 会在 Linux 和 Windows 上各跑一遍：协作块格式、脚本自测、提交说明里的 `Cooperate-block`，以及每个 `done` 块是否至少有一笔引用提交。
+还没有协作块时，`coop-lint.sh` 会跳过；`coop-selftest.sh` 会在临时仓库里跑完整回归测试，应全部通过。协作块检查由 agent 在本地执行，不接入 CI/CD。
 
 ### 4. 选择编辑器或 agent
 
@@ -181,10 +176,9 @@ Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash
 .\.cursor\skills\agents-cooperation\assets\coop.cmd history
 .\.cursor\skills\agents-cooperation\assets\coop.cmd done
 .\.cursor\skills\agents-cooperation\assets\coop.cmd index
-.\.cursor\skills\agents-cooperation\assets\coop.cmd scope 3
 ```
 
-`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`、`scope`。
+`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`。
 
 如果已经是在 Git Bash 里，继续用文档里的 `bash .cursor/...` 即可。PowerShell 里也可以显式调用：
 
@@ -194,7 +188,7 @@ Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash
 
 如果 `where.exe bash` 指向 WSL，或者提示找不到 `bash`，把 `C:\Program Files\Git\bin` 加到 PATH，或者在 Cursor 里把默认终端切成 Git Bash（命令面板搜索 `Terminal: Select Default Profile`），然后重启编辑器。
 
-Git 钩子在 Windows 上由 Git for Windows 自带的 `sh.exe` 执行。`.gitattributes` 已经把脚本和钩子固定为 LF；如果钩子报 `No such file or directory`，先执行一次 `git add --renormalize .`。
+`.gitattributes` 已经把脚本固定为 LF；如果脚本报 `No such file or directory`，先执行一次 `git add --renormalize .`。
 
 ### 6. 新建一个需求
 
@@ -202,15 +196,13 @@ Git 钩子在 Windows 上由 Git for Windows 自带的 `sh.exe` 执行。`.gitat
 bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f 主题 -t "需求标题" -a opencode-agent
 ```
 
-`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `coop-ledger/`。建好后替换 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 里的占位符：
+`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `coop-ledger/`。建好后替换 `[COMMENTS]`、`[OUT]`、`[ACCEPT]`、`[OPEN]` 里的占位符：
 
-- `[Out]`：这次明确不做什么，至少一条。
-- `[Accept]`：做成什么样算完成，一条一行，用 `GIVEN/WHEN/THEN`。
-- `[Open]`：还没定、会影响实现的问题；没有就写 `none`。
+- `[OUT]`：这次明确不做什么，至少一条。
+- `[ACCEPT]`：做成什么样算完成，一条一行，用 `GIVEN/WHEN/THEN`。
+- `[OPEN]`：还没定、会影响实现的问题；没有就写 `none`。
 
-`[Open]` 不是 `none` 时不要写代码，先把问题问清楚。效果没说清时，一次问一个问题，最多 5 个，最后回放一遍让用户确认。
-
-`[Touch]` 是可选的：多 agent 并行或改动面大时，写上允许改的文件（逗号分隔，放在 `[Accept]` 和 `[Open]` 之间），提交前可以跑范围检查。
+`[OPEN]` 不是 `none` 时不要写代码，先把问题问清楚。效果没说清时，一次问一个问题，最多 5 个，最后回放一遍让用户确认。
 
 需求做完后把状态改成 `done`：
 
@@ -224,7 +216,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-close.sh 编号
 bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 编号 "取消原因"
 ```
 
-`coop-cancel.sh` 会把 `[Valid]` 改成 `false`、`[State]` 改成 `cancelled`，并把原因写到 `[Comments]` 第一行。
+`coop-cancel.sh` 会把 `[VALID]` 改成 `false`、`[STATE]` 改成 `cancelled`，并把原因写到 `[COMMENTS]` 第一行。
 
 ### 7. 接手已有需求
 
@@ -253,7 +245,7 @@ bash .cursor/skills/agents-cooperation/assets/coop-brief.sh 编号
 git show -m --first-parent <这一笔的完整 hash>
 ```
 
-从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。如果块里的 `[Open]` 不是 `none`，先问清楚，不要接着写。
+从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。如果块里的 `[OPEN]` 不是 `none`，先问清楚，不要接着写。
 
 ### 8. 提交约定
 
@@ -276,20 +268,13 @@ Cooperate-block: 3
 Cooperate-block: 4
 ```
 
-改动面大、写了 `[Touch]` 时，先 `git add`，再查这次要提交的范围：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-check-scope.sh 编号 --staged
-```
-
-超范围的文件要么删掉，要么加进 `[Touch]` 并说明原因。默认只提醒；加 `--strict` 时有超范围就退出 1。不加 `--staged` 时会连未提交的其它改动一起算。
+改了哪些文件用 `git diff`、`git show` 看，不要写进协作块。
 
 修 bug、改文档、改注释、改格式、改文案时不要建协作块；只有新需求或继续已有需求时才用。
 
 ### 9. 常见问题
 
-- **提交时钩子没跑**：检查 `git config --get core.hooksPath` 是否输出 `.githooks`，并确认 `.githooks/pre-commit`、`.githooks/commit-msg` 有执行权限。
+- **提交前检查没跑**：让 agent 先执行技能目录里的 `coop-lint.sh`；提交说明写了 `Cooperate-block` 时再执行 `coop-check-commit-msg.sh`。
 - **脚本提示不在 git 仓库里**：在仓库内部执行，脚本用 `git rev-parse` 定位根目录。
 - **OpenCode 里看不到技能**：从仓库根目录启动，并确认根目录有 `opencode.json`；改完后重启 OpenCode。
 - **Windows 检出后脚本跑不起来**：`.gitattributes` 已把脚本固定为 LF。如果旧工作区已经有 CRLF，执行一次 `git add --renormalize .` 再提交。
-- **确实要跳过钩子**：可以执行 `git commit --no-verify`，但不建议；跳过后的协作块和追溯链要自己保证正确。

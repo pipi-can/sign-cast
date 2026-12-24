@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 只读。默认只列 [Valid]: true 且 [State]: open 的协作块，done/cancelled 不展示正文。
+# @brief: 只读。默认只列 [VALID]: true 且 [STATE]: open 的协作块，done/cancelled 不展示正文。
 # @param: --next  只打印下一个可用编号
 # @param: --all   连 done 和 cancelled 的块标题也列出来。平时不要加，避免占上下文
 # @retval: 0
@@ -37,7 +37,7 @@ echo
 if (( show_all )); then
   echo "全部协作块（含 done/cancelled）:"
 else
-  echo "有效协作块（Valid=true 且 State=open）:"
+  echo "有效协作块（Valid=true 且 STATE=open）:"
 fi
 
 while IFS= read -r row; do
@@ -53,7 +53,7 @@ while IFS= read -r row; do
       cancelled_n=$(( cancelled_n + 1 ))
     fi
     if (( show_all )); then
-      printf '  #%s  [Valid=%s State=%s]  %s  %s  (%s)\n' \
+      printf '  #%s  [VALID=%s STATE=%s]  %s  %s  (%s)\n' \
         "${idx:-缺}" "${valid:-?}" "${state:-?}" "${author:-?}" "${title:-?}" "$file"
     fi
   fi

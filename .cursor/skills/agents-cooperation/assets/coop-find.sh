@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# @brief: 在协作块里查找。[Valid]: false 的块不打印正文；默认只搜 State=open。
+# @brief: 在协作块里查找。[VALID]: false 的块不打印正文；默认只搜 STATE=open。
 # @param: 若干关键词，命中标题或效果正文即列出（关键词之间是“或”）
 # @param: --id <编号>  打印这一块。若已废弃，只说一声，不打印正文
-# @param: --list        只列有效块（Valid=true 且 State=open）
-# @param: --all         搜索时连 State=done 的块一起搜；cancelled 仍不读
+# @param: --list        只列有效块（Valid=true 且 STATE=open）
+# @param: --all         搜索时连 STATE=done 的块一起搜；cancelled 仍不读
 # @retval: 0 找到了；1 有效块里没有
 
 # 帮助信息要能在仓库外打印，所以先于 source。source 会因为不在仓库里退出。
@@ -36,10 +36,10 @@ print_block() {
     fi
   done < <(coop_scan_rows)
   if [[ "$valid" != "true" ]]; then
-    printf '块 %s 的 [Valid] 是 %s，已废弃，不展示正文。\n' "$id" "${valid:-空}"
+    printf '块 %s 的 [VALID] 是 %s，已废弃，不展示正文。\n' "$id" "${valid:-空}"
     return 0
   fi
-  printf '文件: %s  [State]: %s\n\n' "$rel" "${state:-?}"
+  printf '文件: %s  [STATE]: %s\n\n' "$rel" "${state:-?}"
   awk -v id="$id" '
     NR == 1 { sub(/^\xef\xbb\xbf/, "") }
     /^[ \t]*(```|~~~)/ { fence = !fence }
@@ -47,9 +47,9 @@ print_block() {
       if (!fence) {
         l = $0
         sub(/\r$/, "", l)
-        if (l ~ /^\[[Ii]ndex\][:：]/) {
+        if (l ~ /^\[INDEX\][:：]/) {
           v = l
-          sub(/^\[[Ii]ndex\][:：][ \t]*/, "", v)
+          sub(/^\[INDEX\][:：][ \t]*/, "", v)
           sub(/[ \t\r]+$/, "", v)
           if (started && v != id) exit
           if (v == id) started = 1
@@ -61,7 +61,7 @@ print_block() {
 }
 
 # @brief: 只在允许的块里搜关键词，命中则打印编号和标题。
-#         默认 Valid=true 且 State=open；show_all 时连 done 一起搜。
+#         默认 Valid=true 且 STATE=open；show_all 时连 done 一起搜。
 # @param: 关键词
 # @retval: 0 至少命中一块；1 没有
 search_keywords() {
@@ -82,8 +82,8 @@ search_keywords() {
       fence { next }
       {
         l = $0; sub(/\r$/, "", l)
-        if (l ~ /^\[[Ii]ndex\][:：]/) {
-          v = l; sub(/^\[[Ii]ndex\][:：][ \t]*/, "", v); sub(/[ \t\r]+$/, "", v)
+        if (l ~ /^\[INDEX\][:：]/) {
+          v = l; sub(/^\[INDEX\][:：][ \t]*/, "", v); sub(/[ \t\r]+$/, "", v)
           if (started && v != id) exit
           if (v == id) started = 1
         }

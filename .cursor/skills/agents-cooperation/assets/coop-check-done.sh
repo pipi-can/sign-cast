@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 检查所有 done 块是否至少有一笔引用它的提交。CI 用。
+# @brief: 检查所有 done 块是否至少有一笔引用它的提交。需要时手动跑。
 # @param: 无
 # @retval: 0 全部有；1 有 done 块没有引用提交；2 参数不对
 

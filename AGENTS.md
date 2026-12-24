@@ -26,7 +26,7 @@
 
 <!-- ponytail 六个技能在 .cursor/skills，正文保持上游原文，不替代本文件的项目规则。 -->
 <!-- 三端空目录在 src/ 下，不在仓库根目录。protocol 仍然还没建。 -->
-当前仓库有项目说明、`.cursor/skills` 里的技能、CI 配置，以及 `src/device`、`src/client`、`src/server` 三个空目录。三端源码和 `protocol/` 还没加入。不要假设某个功能已经存在，先看代码和提交历史。
+当前仓库有项目说明、`.cursor/skills` 里的技能，以及 `src/device`、`src/client`、`src/server` 三个空目录。协作块检查不接入 CI/CD。三端源码和 `protocol/` 还没加入。不要假设某个功能已经存在，先看代码和提交历史。
 
 任务书之外的论文材料（开题报告、英文翻译、说明书）不放进这个代码仓库，除非用户明确要求。
 
@@ -202,9 +202,9 @@ CI 至少应覆盖：
 ## 8. 工程规则
 
 - 新需求或继续已有需求时，使用 `.cursor/skills/agents-cooperation` 的协作块流程。
-- 建块后先填 `[Out]`、`[Accept]`、`[Open]`，再写代码；`[Open]` 不是 `none` 时先问清楚。
-- 写了 `[Touch]` 就只改里面的文件；没写就只改需求直接相关的文件，不实现 `[Out]` 里的东西。
-- 改动面大时，`git add` 后跑 `coop-check-scope.sh 编号 --staged`；提交说明正文写做法，并写 `Skipped:` 说明故意没做什么。
+- 建块后先填 `[OUT]`、`[ACCEPT]`、`[OPEN]`，再写代码；`[OPEN]` 不是 `none` 时先问清楚。
+- 只改这条需求直接相关的文件，不实现 `[OUT]` 里的东西。实际改了哪些文件看 git。
+- 提交说明正文写做法，并写 `Skipped:` 说明故意没做什么。
 <!-- ponytail 只要求改动尽量小。本仓库的中文注释和协作块规则仍然要遵守。 -->
 - `.cursor/skills` 里的 `code-review` 是独立审查技能，只出报告、不改代码；`ponytail`、`ponytail-review`、`ponytail-audit`、`ponytail-debt`、`ponytail-gain`、`ponytail-help` 按各自 `SKILL.md` 使用。写本仓库代码时，下面的中文注释要求和协作块规则仍然有效。
 - 修 bug、改文档、改注释、改格式、改构建工具时，不建协作块。

@@ -36,7 +36,7 @@ done
 [[ -n "$title"  ]] || { echo "必须给 -t，写这条需求自己的标题" >&2; exit 2; }
 [[ -n "$author" ]] || { echo "必须给 -a。Cursor 用 cursor-agent，OpenCode 用 opencode-agent" >&2; exit 2; }
 coop_is_ai "$author" || { printf '作者 %s 必须是全小写，并且以 agent 结尾，例如 cursor-agent。\n' "$author" >&2; exit 2; }
-# 标题写进 [Title] 那一行。夹进换行会把文件拆成假的字段。
+# 标题写进 [TITLE] 那一行。夹进换行会把文件拆成假的字段。
 if [[ "$title" == *$'\n'* || "$title" == *$'\r'* ]]; then
   echo "标题不能包含换行。" >&2
   exit 2
@@ -85,31 +85,30 @@ idx="$(coop_next_index)"
 mkdir -p "$dir"
 
 if [[ ! -f "$file" ]]; then
-  printf '<!-- 真实需求写在下面。技能文档里的块是参考样例，不要照抄。块只能把 [Valid] 改成 false，不能删除。 -->\n' > "$file"
+  printf '<!-- 真实需求写在下面。技能文档里的块是参考样例，不要照抄。块只能把 [VALID] 改成 false，不能删除。 -->\n' > "$file"
 fi
 
+# 新建块只写需求生命周期字段。改了哪些文件由 git 记录，这里不写文件清单。
 {
-  printf '\n[Index]: %s\n' "$idx"
-  printf '[Valid]: true\n'
-  printf '[State]: open\n'
-  printf '[Author]: %s\n' "$author"
-  printf '[Title]: %s\n' "$title"
-  printf '[GitBranch]: %s\n' "$branch"
-  printf '[Comments]:\n'
+  printf '\n[INDEX]: %s\n' "$idx"
+  printf '[VALID]: true\n'
+  printf '[STATE]: open\n'
+  printf '[AUTHOR]: %s\n' "$author"
+  printf '[TITLE]: %s\n' "$title"
+  printf '[GITBRANCH]: %s\n' "$branch"
+  printf '[COMMENTS]:\n'
   printf '  TODO: 换成这条需求要达到的效果。不要写实现步骤，不要照抄参考样例。\n'
-  printf '[Out]:\n'
-  printf '  TODO: 写这次明确不做什么。至少一条；确实没有就写 无。\n'
-  printf '[Accept]:\n'
+  printf '[OUT]:\n'
+  printf '  TODO: 写这次明确不做什么。至少一条，要写具体，不要只写 无。\n'
+  printf '[ACCEPT]:\n'
   printf '  TODO: 写做成什么样算完成，用 GIVEN/WHEN/THEN。至少一条。\n'
-  printf '[Touch]:\n'
-  printf '[Open]: TODO: 还没定、会影响实现的问题。没有就写 none。\n'
+  printf '[OPEN]: TODO: 还没定、会影响实现的问题。没有就写 none。\n'
 } >> "$file"
 
 printf '已新建协作块 #%s\n' "$idx"
 printf '  文件: %s\n' "$file"
 printf '  作者: %s\n' "$author"
-printf '下一步：把 [Comments]、[Out]、[Accept]、[Open] 的占位符换掉，再写代码。\n'
-printf '  [Touch] 可选；需要限制改动范围时再填。\n'
-printf '  [Open] 不是 none 时不要开工，先把问题问清楚。\n'
-printf '完成后运行 coop-close.sh %s 把 [State] 改成 done。\n' "$idx"
+printf '下一步：把 [COMMENTS]、[OUT]、[ACCEPT]、[OPEN] 的占位符换掉，再写代码。\n'
+printf '  [OPEN] 不是 none 时不要开工，先把问题问清楚。\n'
+printf '完成后运行 coop-close.sh %s 把 [STATE] 改成 done。\n' "$idx"
 printf '提交第一行用 feat 或 fix，正文写思路，末尾写 Cooperate-block: %s\n' "$idx"
