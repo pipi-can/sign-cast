@@ -202,7 +202,7 @@ Git 钩子在 Windows 上由 Git for Windows 自带的 `sh.exe` 执行。`.gitat
 bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f 主题 -t "需求标题" -a opencode-agent
 ```
 
-`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `agents-cooperation/`。建好后替换 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 里的占位符：
+`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `coop-ledger/`。建好后替换 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 里的占位符：
 
 - `[Out]`：这次明确不做什么，至少一条。
 - `[Accept]`：做成什么样算完成，一条一行，用 `GIVEN/WHEN/THEN`。

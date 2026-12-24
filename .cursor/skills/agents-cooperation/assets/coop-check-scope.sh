@@ -69,7 +69,7 @@ while IFS= read -r f; do
   [[ -n "$f" ]] || continue
   ok=0
   # 改协作块本身（补 [Touch]、改状态）不算超范围。
-  if [[ "$f" == agents-cooperation/* ]]; then
+  if [[ "$f" == coop-ledger/* ]]; then
     ok=1
   fi
   IFS=',' read -r -a pats <<<"$touch_val"

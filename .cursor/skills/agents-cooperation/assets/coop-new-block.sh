@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # @brief: 追加一个新协作块（State 固定为 open）。只创建，不改已有块。编号自动加一。
-# @param: -f  主题短名，不含 .md，例如 search。文件写到 agents-cooperation/<主题>.md
+# @param: -f  主题短名，不含 .md，例如 search。文件写到 coop-ledger/<主题>.md
 #         主题跟着当前仓库走，不固定成某个工程的目录名
 # @param: -t  需求标题。写这条需求自己的标题，不要照抄技能里的参考样例
 # @param: -a  作者，必须是 agent 自己，例如 cursor-agent、opencode-agent
-# @param: -d  可选。指定后写到 agents-cooperation/<主题>/<文档>.md
+# @param: -d  可选。指定后写到 coop-ledger/<主题>/<文档>.md
 # @retval: 0 已追加；2 参数不对
 
 # 帮助信息要能在仓库外打印，所以先于 source。source 会因为不在仓库里退出。

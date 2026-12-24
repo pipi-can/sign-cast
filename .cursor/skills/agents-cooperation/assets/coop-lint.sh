@@ -210,7 +210,7 @@ done < <(find "$COOP_ROOT" -type f \( -name '*.md' -o -name '*.markdown' \) -pri
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
   while IFS= read -r path; do
     [[ -z "$path" ]] && continue
-    rel="${path#agents-cooperation/}"
+    rel="${path#coop-ledger/}"
     # 以 _ 开头的文件本来就不算协作块，不能拿它们的编号要求工作区保留。
     if coop_is_ignored "$rel"; then
       continue
@@ -221,7 +221,7 @@ if git rev-parse --verify HEAD >/dev/null 2>&1; then
         fail "编号 $old 从 $path 消失了。协作块不能删除，只能把 [Valid] 改成 false"
       fi
     done < <(git show "HEAD:$path" 2>/dev/null | extract_indexes || true)
-  done < <(git ls-tree -r --name-only HEAD -- agents-cooperation 2>/dev/null || true)
+  done < <(git ls-tree -r --name-only HEAD -- coop-ledger 2>/dev/null || true)
 fi
 
 if (( errors > 0 )); then

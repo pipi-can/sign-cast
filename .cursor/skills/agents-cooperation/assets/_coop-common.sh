@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # @brief: 各协作块脚本共用的解析。不要直接执行。
-#         协作块固定在仓库根目录的 agents-cooperation/。
+#         协作块固定在仓库根目录的 coop-ledger/，避免和技能目录 agents-cooperation 撞名。
 #         字段顺序：Index < Valid < State < Author < Title < GitBranch < Comments
 #                   < Out < Accept < Touch < Open。
 #         没有 GitCommitIds。提交号用提交说明里的 Cooperate-block 去 git log 查。
@@ -9,15 +9,15 @@
 COOP_SEP=$'\x1f'
 
 _coop_git_root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  printf '不在 git 仓库里，没法定位 agents-cooperation/。\n' >&2
+  printf '不在 git 仓库里，没法定位 coop-ledger/。\n' >&2
   exit 1
 }
-COOP_ROOT="$_coop_git_root/agents-cooperation"
+COOP_ROOT="$_coop_git_root/coop-ledger"
 unset _coop_git_root
 COOP_LOCK_DIR="${COOP_LOCK_DIR:-$COOP_ROOT/.index.lock.d}"
 
 # @brief: 以 _ 开头的路径不是协作块，跳过。
-# @param: $1 相对 agents-cooperation/ 的路径
+# @param: $1 相对 coop-ledger/ 的路径
 # @retval: 0 要跳过，1 要解析
 coop_is_ignored() {
   case "$1" in
@@ -126,7 +126,7 @@ coop_unlock() { rmdir "$COOP_LOCK_DIR" 2>/dev/null || true; }
 
 # @brief: 按编号找到所在文件。废弃块也能定位到，供改 Valid，但不代表可以读正文。
 # @param: $1 编号
-# @retval: 标准输出相对 agents-cooperation/ 的路径；找不到则退出码 1
+# @retval: 标准输出相对 coop-ledger/ 的路径；找不到则退出码 1
 coop_find_block_file() {
   local want="$1" row file idx found=""
   while IFS= read -r row; do

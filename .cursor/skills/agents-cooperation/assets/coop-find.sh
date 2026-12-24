@@ -67,7 +67,7 @@ print_block() {
 search_keywords() {
   local -a KW=("$@")
   local row file idx valid state _author title _branch blob hay needle kw hit found=0
-  [[ -d "$COOP_ROOT" ]] || { echo "还没有 agents-cooperation/。"; return 1; }
+  [[ -d "$COOP_ROOT" ]] || { echo "还没有 coop-ledger/。"; return 1; }
   while IFS= read -r row; do
     [[ -z "$row" ]] && continue
     # 列顺序：文件、Index、Valid、State、Author、Title、GitBranch

@@ -8,6 +8,9 @@ description: >-
 
 多个 agent 轮流改同一个仓库。协作块是产品经理，只写要做成什么样；写代码的 agent 是程序员，交付代码、必要注释和这次提交。
 
+<!-- 脚本路径相对 skills 目录，不写 .cursor 前缀。执行前先进入 skills 目录。 -->
+脚本路径都相对 `skills` 目录，例如 `agents-cooperation/assets/coop-lint.sh`。先进入 `skills` 目录再执行下面的命令。
+
 ## 什么时候用
 
 新需求或继续已有需求时用。修 bug、改文档、注释、文案、格式、笔误不用。
@@ -25,25 +28,8 @@ description: >-
 
 ## 块格式
 
-下面是参考样例，编号和内容都要换成这条需求自己的。
-
-```
-[Index]: 3
-[Valid]: true
-[State]: open
-[Author]: cursor-agent
-[Title]: 列表按关键字过滤
-[GitBranch]: main
-[Comments]:
-  用户在搜索框输入关键字后，列表只保留标题或正文里包含该关键字的条目。
-[Out]:
-  不做后端搜索，不改接口。
-  不加排序、分页、高亮和输入防抖。
-[Accept]:
-  GIVEN 列表已加载，WHEN 输入 abc，THEN 只剩含 abc 的条目。
-  GIVEN 有关键字，WHEN 清空输入，THEN 恢复完整列表。
-[Open]: none
-```
+<!-- 样例块只放在 references/example.md，这里只保留字段规则，避免两处样例互相抄错。 -->
+填块前先读 [references/example.md](references/example.md)。那里的编号、标题和效果都是举例，要换成这条需求自己的内容，不要照抄。
 
 字段顺序固定：`Index`、`Valid`、`State`、`Author`、`Title`、`GitBranch`、`Comments`、`Out`、`Accept`、`Open`。字段顶格，冒号用半角；续行缩进两个空格。
 
@@ -60,17 +46,17 @@ description: >-
 
 可选字段 `[Touch]:`（写在 `[Accept]` 和 `[Open]` 之间）：允许改的文件，逗号分隔，例如 `src/client/list.js, tests/list.test.js`。多 agent 并行或改动面大时写上；写了就只改这些文件。
 
-块放在仓库根目录的 `agents-cooperation/`，按主题分文件，一个文件可以有多块。**块不能删除**：取消只改 `[Valid]` 和 `[State]`，删掉编号会让旧提交的 `Cooperate-block` 对不上。
+块放在仓库根目录的 `coop-ledger/`，按主题分文件，一个文件可以有多块。**块不能删除**：取消只改 `[Valid]` 和 `[State]`，删掉编号会让旧提交的 `Cooperate-block` 对不上。
 
-`open` 的块缺 `[Out]`、`[Accept]`、`[Open]` 或还有占位符，`coop-lint.sh` 会拒绝提交。旧块继续做之前先补上。
+`open` 的块缺 `[Out]`、`[Accept]`、`[Open]` 或还有占位符，`agents-cooperation/assets/coop-lint.sh` 会拒绝提交。旧块继续做之前先补上。
 
 ## 新建一个需求
 
 ```bash
-bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f search -t "标题" -a cursor-agent
+bash agents-cooperation/assets/coop-new-block.sh -f search -t "标题" -a cursor-agent
 ```
 
-把 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 的占位符换掉，再写代码。不要留着样例句子。
+把 `[Comments]`、`[Out]`、`[Accept]`、`[Open]` 的占位符换掉，再写代码。写法见 [references/example.md](references/example.md)，不要留着占位符，也不要照抄样例句子。
 
 ## 写代码时
 
@@ -86,28 +72,28 @@ bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f search -t "�
 2. 跑 lint，格式和占位符不对就提交不了：
 
 ```bash
-bash .cursor/skills/agents-cooperation/assets/coop-lint.sh
+bash agents-cooperation/assets/coop-lint.sh
 ```
 
 3. 提交说明正文写做法，并写 `Skipped:` 说明故意没做什么。
 4. 做完把状态改成 `done`；取消不要删块：
 
 ```bash
-bash .cursor/skills/agents-cooperation/assets/coop-close.sh 3
-bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 3 "取消原因"
+bash agents-cooperation/assets/coop-close.sh 3
+bash agents-cooperation/assets/coop-cancel.sh 3 "取消原因"
 ```
 
 改动面大、想确认没碰别的文件时，可以写 `[Touch]` 再跑：
 
 ```bash
-bash .cursor/skills/agents-cooperation/assets/coop-check-scope.sh 3 --staged
+bash agents-cooperation/assets/coop-check-scope.sh 3 --staged
 ```
 
 ## 接手已有需求
 
-1. 只列还要做的块：`get-index.sh`。
-2. 看正文：`coop-find.sh --id 3`。
-3. 看引用提交：`coop-log.sh 3`，再跑 `coop-brief.sh 3` 建立全貌。
+1. 只列还要做的块：`agents-cooperation/assets/get-index.sh`。
+2. 看正文：`agents-cooperation/assets/coop-find.sh --id 3`。
+3. 看引用提交：`agents-cooperation/assets/coop-log.sh 3`，再跑 `agents-cooperation/assets/coop-brief.sh 3` 建立全貌。
 4. 有提交就从第 1 笔看到最后一笔，每笔先读说明再看自己的 diff：
 
 ```bash
@@ -126,10 +112,10 @@ git show -m --first-parent <完整 hash>
 git config core.hooksPath .githooks
 ```
 
-- `pre-commit` 跑 `coop-lint.sh`：格式、缺字段、占位符、删块都会拦。
+- `pre-commit` 跑 `agents-cooperation/assets/coop-lint.sh`：格式、缺字段、占位符、删块都会拦。
 - `commit-msg` 检查 `Cooperate-block` 的位置和编号、提交有没有正文、引用的块还有没有 `[Open]`。
 
-改过脚本后跑 `coop-selftest.sh`，它在临时仓库里执行，不碰当前工作区。
+改过脚本后跑 `agents-cooperation/assets/coop-selftest.sh`，它在临时仓库里执行，不碰当前工作区。
 
 ## 提交说明
 
@@ -173,12 +159,12 @@ Cooperate-block: 3
 Windows 用 Git Bash。PowerShell/cmd 下用 `coop.cmd`：
 
 ```bat
-.\.cursor\skills\agents-cooperation\assets\coop.cmd lint
-.\.cursor\skills\agents-cooperation\assets\coop.cmd new -f search -t "标题" -a cursor-agent
+agents-cooperation\assets\coop.cmd lint
+agents-cooperation\assets\coop.cmd new -f search -t "标题" -a cursor-agent
 ```
 
 子命令：`index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`、`scope`。不要用 WSL 的 bash。
 
-OpenCode 从仓库根目录启动，`opencode.json` 已把 `.cursor/skills` 注册为技能目录。
+OpenCode 从仓库根目录启动，并加载 `skills` 目录。
 
-完整样例见 [references/example.md](references/example.md)，里面的内容同样是举例。
+完整样例见 [references/example.md](references/example.md)。规则以本文件为准，样例里的内容同样是举例。

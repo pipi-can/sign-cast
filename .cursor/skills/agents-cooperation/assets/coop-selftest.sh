@@ -86,44 +86,44 @@ run_ok "lint 空仓库" bash "$ASSETS/coop-lint.sh" -q
 printf '\n== 2. 新建与占位符检查 ==\n'
 run_ok "新建协作块 1" bash "$ASSETS/coop-new-block.sh" -f search -t "按关键字过滤" -a test-agent
 assert_contains "$WORK/out" "已新建协作块 #1" "新建块输出编号 1"
-assert_contains "agents-cooperation/search.md" "[State]: open" "新块默认 State=open"
+assert_contains "coop-ledger/search.md" "[State]: open" "新块默认 State=open"
 run_fail "占位符未替换时 lint 应失败" bash "$ASSETS/coop-lint.sh" -q
-fill_block "agents-cooperation/search.md" "用户输入关键字后，列表只保留匹配条目。"
+fill_block "coop-ledger/search.md" "用户输入关键字后，列表只保留匹配条目。"
 run_ok "替换效果后 lint 通过" bash "$ASSETS/coop-lint.sh" -q
 
 printf '\n== 2b. 范围与待定问题 ==\n'
-cp "agents-cooperation/search.md" "$WORK/search.bak"
+cp "coop-ledger/search.md" "$WORK/search.bak"
 awk '/^\[Out\]:/ { skip=1; next } skip && /^[ \t]+[^ \t]/ { next } { skip=0; print }' \
-  "agents-cooperation/search.md" > "$WORK/b.tmp"
-mv "$WORK/b.tmp" "agents-cooperation/search.md"
+  "coop-ledger/search.md" > "$WORK/b.tmp"
+mv "$WORK/b.tmp" "coop-ledger/search.md"
 run_fail "缺 [Out] 时 lint 应失败" bash "$ASSETS/coop-lint.sh" -q
 assert_contains "$WORK/out" "缺 [Out]" "报出缺 [Out]"
-cp "$WORK/search.bak" "agents-cooperation/search.md"
-grep -v '^\[Touch\]:' "agents-cooperation/search.md" > "$WORK/b.tmp"
-mv "$WORK/b.tmp" "agents-cooperation/search.md"
+cp "$WORK/search.bak" "coop-ledger/search.md"
+grep -v '^\[Touch\]:' "coop-ledger/search.md" > "$WORK/b.tmp"
+mv "$WORK/b.tmp" "coop-ledger/search.md"
 run_ok "[Touch] 可选，不写也能通过" bash "$ASSETS/coop-lint.sh" -q
-cp "$WORK/search.bak" "agents-cooperation/search.md"
+cp "$WORK/search.bak" "coop-ledger/search.md"
 awk '/^\[Open\]: none/ { print "[Open]: 用哪种存储还没定"; next } { print }' \
-  "agents-cooperation/search.md" > "$WORK/b.tmp"
-mv "$WORK/b.tmp" "agents-cooperation/search.md"
+  "coop-ledger/search.md" > "$WORK/b.tmp"
+mv "$WORK/b.tmp" "coop-ledger/search.md"
 run_ok "有未决问题时块仍可提交" bash "$ASSETS/coop-lint.sh" -q
 printf 'feat: 引用有疑问的块\n\n说明。\n\nCooperate-block: 1\n' > "$WORK/msg"
 run_fail "引用有 Open 的块提交应失败" bash "$ASSETS/coop-check-commit-msg.sh" "$WORK/msg"
 assert_contains "$WORK/err" "还有未决问题" "报出未决问题"
-cp "$WORK/search.bak" "agents-cooperation/search.md"
+cp "$WORK/search.bak" "coop-ledger/search.md"
 run_ok "恢复后 lint 通过" bash "$ASSETS/coop-lint.sh" -q
 
 printf '\n== 3. 取号与多文件 ==\n'
 run_ok "新建协作块 2" bash "$ASSETS/coop-new-block.sh" -f auth -t "账号登录" -a test-agent
 assert_contains "$WORK/out" "已新建协作块 #2" "第二个块编号 2"
-fill_block "agents-cooperation/auth.md" "用户可以用账号密码登录。"
+fill_block "coop-ledger/auth.md" "用户可以用账号密码登录。"
 run_ok "两个块 lint 通过" bash "$ASSETS/coop-lint.sh" -q
 run_ok "get-index --next" bash "$ASSETS/get-index.sh" --next
 assert_contains "$WORK/out" "3" "下一个编号是 3"
 
 printf '\n== 4. 完成后不再默认列出 ==\n'
 run_ok "关闭协作块 1" bash "$ASSETS/coop-close.sh" 1
-assert_contains "agents-cooperation/search.md" "[State]: done" "块 1 改成 done"
+assert_contains "coop-ledger/search.md" "[State]: done" "块 1 改成 done"
 run_ok "get-index 默认只列 open" bash "$ASSETS/get-index.sh"
 assert_contains "$WORK/out" "#2" "默认列表包含块 2"
 assert_not_contains "$WORK/out" "#1" "默认列表不包含 done 的块 1"
@@ -139,9 +139,9 @@ assert_contains "$WORK/out" "#1" "--all 关键词搜索包含 done 块"
 
 printf '\n== 5. 取消 ==\n'
 run_ok "取消协作块 2" bash "$ASSETS/coop-cancel.sh" 2 "需求取消，不再实现。"
-assert_contains "agents-cooperation/auth.md" "[Valid]: false" "取消后 Valid=false"
-assert_contains "agents-cooperation/auth.md" "[State]: cancelled" "取消后 State=cancelled"
-assert_contains "agents-cooperation/auth.md" "[已取消] 需求取消" "取消原因写到正文第一行"
+assert_contains "coop-ledger/auth.md" "[Valid]: false" "取消后 Valid=false"
+assert_contains "coop-ledger/auth.md" "[State]: cancelled" "取消后 State=cancelled"
+assert_contains "coop-ledger/auth.md" "[已取消] 需求取消" "取消原因写到正文第一行"
 run_ok "取消后 lint 通过" bash "$ASSETS/coop-lint.sh" -q
 run_ok "get-index 默认不列取消块" bash "$ASSETS/get-index.sh"
 assert_not_contains "$WORK/out" "#2" "默认列表不包含取消的块 2"
@@ -154,10 +154,10 @@ assert_not_contains "$WORK/out" "用户可以用账号密码登录" "取消块�
 printf '\n== 6. 拒绝删块 ==\n'
 git add -A
 git commit -q -m "test: 初始协作块"
-rm "agents-cooperation/search.md"
+rm "coop-ledger/search.md"
 run_fail "删块后 lint 应失败" bash "$ASSETS/coop-lint.sh" -q
-assert_contains "$WORK/out" "从 agents-cooperation/search.md 消失了" "lint 指出被删的编号"
-git checkout -- "agents-cooperation/search.md"
+assert_contains "$WORK/out" "从 coop-ledger/search.md 消失了" "lint 指出被删的编号"
+git checkout -- "coop-ledger/search.md"
 run_ok "恢复后 lint 通过" bash "$ASSETS/coop-lint.sh" -q
 
 printf '\n== 7. 提交说明校验 ==\n'
@@ -207,7 +207,7 @@ printf '\n== 10. BOM、CRLF 与围栏 ==\n'
   printf '[Index]: 99\r\n[Valid]: true\r\n[State]: open\r\n[Author]: test-agent\r\n[Title]: 不应被读到\r\n[GitBranch]: main\r\n[Comments]:\r\n  围栏里的例子\r\n'
   printf '```\r\n\r\n'
   printf '[Index]: 3\r\n[Valid]: true\r\n[State]: open\r\n[Author]: test-agent\r\n[Title]: 边界解析\r\n[GitBranch]: main\r\n[Comments]:\r\n  测试 BOM、CRLF 和围栏。\r\n[Out]:\r\n  不改其它文件。\r\n[Accept]:\r\n  GIVEN 边界块 WHEN lint THEN 通过。\r\n[Touch]: docs/edge.md\r\n[Open]: none\r\n'
-} > "agents-cooperation/edge.md"
+} > "coop-ledger/edge.md"
 run_ok "get-index --all 读取 CRLF 块" bash "$ASSETS/get-index.sh" --all
 assert_contains "$WORK/out" "#3" "读到真实块 3"
 assert_not_contains "$WORK/out" "#99" "围栏里的编号 99 被忽略"
@@ -217,14 +217,14 @@ assert_contains "$WORK/out" "4" "下一个编号是 4"
 
 printf '\n== 11. done 块必须有引用提交 ==\n'
 run_ok "新建块 4" bash "$ASSETS/coop-new-block.sh" -f temp -t "未提交的完成" -a test-agent
-fill_block "agents-cooperation/temp.md" "这条只标 done，不提交。"
+fill_block "coop-ledger/temp.md" "这条只标 done，不提交。"
 run_ok "关闭块 4" bash "$ASSETS/coop-close.sh" 4
 run_fail "done 无引用提交应失败" bash "$ASSETS/coop-check-done.sh"
 assert_contains "$WORK/out" "#4" "done 检查报出块 4"
 
 printf '\n== 12. 改动范围提醒 ==\n'
 run_ok "新建块 5" bash "$ASSETS/coop-new-block.sh" -f scope -t "范围检查" -a test-agent
-fill_block "agents-cooperation/scope.md" "只改允许的文件。"
+fill_block "coop-ledger/scope.md" "只改允许的文件。"
 mkdir -p src tests
 printf 'x\n' > "src/main.js"
 printf 'y\n' > "other.txt"
