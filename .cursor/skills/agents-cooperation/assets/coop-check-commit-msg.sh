@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # @brief: 校验提交说明里的 Cooperate-block：必须在末尾、编号存在、不能重复。
 #         写了 Cooperate-block 就必须有正文，说明这次怎么做的、为什么这样。
-#         open 块必须读到 [OPEN]: none；旧的 done / cancelled 块可以没有 [OPEN]。
 # @param: $1 提交说明文件
 # @retval: 0 通过；1 有错误；2 参数不对
 
 # 帮助信息要能在仓库外打印，所以先于 source。source 会因为不在仓库里退出。
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  sed -n '2,4p' "$0"
+  sed -n '2,5p' "$0"
   exit 0
 fi
 
@@ -61,32 +60,18 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     fail "Cooperate-block: $id 对应的协作块不存在。"
     continue
   }
-  # 按编号取这一块自己的状态和 [OPEN]，避免同一文件里其它块的值被误用。
-  flags="$(coop_block_flags "$id")" || {
-    fail "Cooperate-block: $id 读不到状态。"
+  # 按编号取这一块自己的 [VALID]，避免同一文件里其它块的值被误用。
+  valid="$(coop_block_valid "$id")" || {
+    fail "Cooperate-block: $id 读不到 [VALID]。"
     continue
   }
-  IFS=$'\t' read -r valid state <<< "$flags"
-  openval="$(coop_block_open "$id")" || {
-    fail "Cooperate-block: $id 读不到 [OPEN]。"
-    continue
-  }
-  # open 块必须读到全大写 [OPEN]: none。读不到通常是缺字段，或写成了 [Open]。
-  # 旧的 done / cancelled 块可能还没有 [OPEN]，空值只对它们放过，避免历史检查被卡住。
-  if coop_is_active "$valid" "$state"; then
-    if [[ "$openval" != "none" ]]; then
-      if [[ -z "$openval" ]]; then
-        fail "Cooperate-block: $id 是 open，但读不到 [OPEN]。字段名必须全大写，没有待定问题就写 none。"
-      else
-        fail "Cooperate-block: $id 还有未决问题（[OPEN]: $openval）。先问清楚，改成 none 再提交。"
-      fi
-    fi
-  else
-    case "$openval" in
-      ""|none) ;;
-      *) fail "Cooperate-block: $id 还有未决问题（[OPEN]: $openval）。先问清楚，改成 none 再提交。" ;;
-    esac
-  fi
+  case "$valid" in
+    true|false) ;;
+    *)
+      fail "Cooperate-block: $id 的 [VALID] 只能是 true 或 false。"
+      continue
+      ;;
+  esac
 done < "$msg"
 
 if (( errors > 0 )); then

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 取消一条协作块。把 [VALID] 改成 false、[STATE] 改成 cancelled，并把原因写到 [COMMENTS] 第一行。
+# @brief: 取消一条协作块。把 [VALID] 改成 false，并把原因写到 [COMMENTS] 第一行。
 # @param: $1 编号
 # @param: $2 取消原因，不能含换行
 # @retval: 0 已取消或本来就是取消状态；1 找不到或状态不对；2 参数不对
@@ -23,17 +23,19 @@ if [[ "$reason" == *$'\n'* || "$reason" == *$'\r'* ]]; then
 fi
 
 rel="$(coop_find_block_file "$id")" || exit 1
-flags="$(coop_block_flags "$id")" || { printf '读不到协作块 %s 的状态。\n' "$id" >&2; exit 1; }
-IFS=$'\t' read -r valid state <<< "$flags"
+valid="$(coop_block_valid "$id")" || { printf '读不到协作块 %s 的 [VALID]。\n' "$id" >&2; exit 1; }
 
-if [[ "$valid" == "false" ]]; then
-  printf '协作块 %s 已经是取消状态。\n' "$id"
-  exit 0
-fi
-if [[ -z "$state" ]]; then
-  printf '协作块 %s 缺 [STATE]，先补 [STATE]: open 再取消。\n' "$id" >&2
-  exit 1
-fi
+case "$valid" in
+  false)
+    printf '协作块 %s 已经是取消状态。\n' "$id"
+    exit 0
+    ;;
+  true) ;;
+  *)
+    printf '协作块 %s 的 [VALID] 是 %s，先补 true 或 false 再取消。\n' "$id" "${valid:-空}" >&2
+    exit 1
+    ;;
+esac
 
 file="$COOP_ROOT/$rel"
 tmp="${file}.tmp.$$"
@@ -53,7 +55,6 @@ REASON="$reason" awk -v id="$id" '
     seen_comment = 0
   }
   inblock && /^\[VALID\][:：]/ { print "[VALID]: false"; next }
-  inblock && /^\[STATE\][:：]/ { print "[STATE]: cancelled"; next }
   { print }
   inblock && !seen_comment && /^\[COMMENTS\][:：]/ {
     print "  [已取消] " ENVIRON["REASON"]

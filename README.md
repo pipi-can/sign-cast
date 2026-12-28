@@ -144,7 +144,7 @@ Windows 上用 Git Bash 执行下面的命令。需要 Git 和 Git Bash（或 Li
 协作块检查不依赖 Git 钩子。agent 在 `git commit` 前自己运行技能目录里的脚本：
 
 - `coop-lint.sh`：检查协作块格式、占位符、缺字段和删除。
-- `coop-check-commit-msg.sh`：提交说明写了 `Cooperate-block` 时，检查它是否顶格、是否在末尾、编号是否存在、有没有正文，以及被引用的块还有没有未决的 `[OPEN]`。
+- `coop-check-commit-msg.sh`：提交说明写了 `Cooperate-block` 时，检查它是否顶格、是否在末尾、编号是否存在、有没有正文。
 
 检查通过后再提交。
 
@@ -174,11 +174,10 @@ Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash
 .\.cursor\skills\agents-cooperation\assets\coop.cmd lint
 .\.cursor\skills\agents-cooperation\assets\coop.cmd selftest
 .\.cursor\skills\agents-cooperation\assets\coop.cmd history
-.\.cursor\skills\agents-cooperation\assets\coop.cmd done
 .\.cursor\skills\agents-cooperation\assets\coop.cmd index
 ```
 
-`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`close`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`、`done`。
+`coop.cmd` 会自动查找 Git Bash，并把子命令转给对应的 `.sh`。支持 `index`、`find`、`new`、`cancel`、`log`、`brief`、`lint`、`selftest`、`check-msg`、`history`。
 
 如果已经是在 Git Bash 里，继续用文档里的 `bash .cursor/...` 即可。PowerShell 里也可以显式调用：
 
@@ -196,37 +195,30 @@ Git for Windows 自带 Git Bash，脚本可以直接跑。不要用 WSL 的 bash
 bash .cursor/skills/agents-cooperation/assets/coop-new-block.sh -f 主题 -t "需求标题" -a opencode-agent
 ```
 
-`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `coop-ledger/`。建好后替换 `[COMMENTS]`、`[OUT]`、`[ACCEPT]`、`[OPEN]` 里的占位符：
+`-a` 在 Cursor 里写 `cursor-agent`，在 OpenCode 里写 `opencode-agent`。第一次建块时脚本会自动创建 `coop-ledger/`。建好后替换 `[COMMENTS]` 里的占位符，写清：
 
-- `[OUT]`：这次明确不做什么，至少一条。
-- `[ACCEPT]`：做成什么样算完成，一条一行，用 `GIVEN/WHEN/THEN`。
-- `[OPEN]`：还没定、会影响实现的问题；没有就写 `none`。
+- 要达到的效果，以及能实际验证的验收标准。
+- 如果有这次明确不做什么，写具体（例如「不加排序、分页」）；想不到可以不写，不要写「不做多余功能」凑数。
 
-`[OPEN]` 不是 `none` 时不要写代码，先把问题问清楚。效果没说清时，一次问一个问题，最多 5 个，最后回放一遍让用户确认。
+拿不准、会影响实现的问题先问用户，不要自己猜默认值。效果没说清时，一次问一个问题，最多 5 个，最后回放一遍让用户确认。
 
-需求做完后把状态改成 `done`：
-
-```bash
-bash .cursor/skills/agents-cooperation/assets/coop-close.sh 编号
-```
-
-需求取消时不要删块：
+需求记录靠 `[VALID]` 区分有效和取消：未完成和已完成都写 `true`，不记录 open/done 状态。需求取消时不要删块：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/coop-cancel.sh 编号 "取消原因"
 ```
 
-`coop-cancel.sh` 会把 `[VALID]` 改成 `false`、`[STATE]` 改成 `cancelled`，并把原因写到 `[COMMENTS]` 第一行。
+`coop-cancel.sh` 会把 `[VALID]` 改成 `false`，并把原因写到 `[COMMENTS]` 第一行；旧的 `[STATE]`、`[GITBRANCH]`、`[OUT]`、`[ACCEPT]`、`[OPEN]` 字段不再使用，lint 会拒绝。
 
 ### 7. 接手已有需求
 
-先只列还需要做的块：
+先只列有效块：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/get-index.sh
 ```
 
-需要正文时按编号打印。`done` 块仍可追溯，废弃块不会展示正文：
+需要正文时按编号打印。有效块仍可追溯，已取消块不会展示正文：
 
 ```bash
 bash .cursor/skills/agents-cooperation/assets/coop-find.sh --id 编号
@@ -245,16 +237,9 @@ bash .cursor/skills/agents-cooperation/assets/coop-brief.sh 编号
 git show -m --first-parent <这一笔的完整 hash>
 ```
 
-从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。如果块里的 `[OPEN]` 不是 `none`，先问清楚，不要接着写。
+从第 1 笔读到最后一笔，先看提交说明，再看这一笔自己的 diff，读完再写后续代码。不要只看最新一笔。如果 `[COMMENTS]` 里还有没问清、会影响实现的地方，先问用户，不要接着写。
 
 ### 8. 提交约定
-
-提交作者写 agent 自己，不要写成用户，也不要改全局 Git 配置：
-
-```bash
-git commit --author="cursor-agent <cursor-agent@local>"
-git commit --author="opencode-agent <opencode-agent@local>"
-```
 
 第一行是类型加一句专业说明，类型用 `feat`、`fix`、`refactor`、`docs`、`test`、`chore`。正文写清实现思路：怎么做的、为什么这样。末尾先写 `Skipped:` 说明这次故意没做什么，再写引用的协作块：
 

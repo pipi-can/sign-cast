@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# @brief: 追加一个新协作块（State 固定为 open）。只创建，不改已有块。编号自动加一。
+# @brief: 追加一个新协作块（[VALID] 初始为 true）。只创建，不改已有块。编号自动加一。
 # @param: -f  主题短名，不含 .md，例如 search。文件写到 coop-ledger/<主题>.md
 #         主题跟着当前仓库走，不固定成某个工程的目录名
 # @param: -t  需求标题。写这条需求自己的标题，不要照抄技能里的参考样例
@@ -76,9 +76,6 @@ else
   file="$COOP_ROOT/$folder.md"
 fi
 
-branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-[[ -n "$branch" && "$branch" != "HEAD" ]] || branch="null"
-
 coop_lock || exit 1
 trap 'coop_unlock' EXIT
 idx="$(coop_next_index)"
@@ -92,23 +89,15 @@ fi
 {
   printf '\n[INDEX]: %s\n' "$idx"
   printf '[VALID]: true\n'
-  printf '[STATE]: open\n'
   printf '[AUTHOR]: %s\n' "$author"
   printf '[TITLE]: %s\n' "$title"
-  printf '[GITBRANCH]: %s\n' "$branch"
   printf '[COMMENTS]:\n'
-  printf '  TODO: 换成这条需求要达到的效果。不要写实现步骤，不要照抄参考样例。\n'
-  printf '[OUT]:\n'
-  printf '  TODO: 写这次明确不做什么。至少一条，要写具体，不要只写 无。\n'
-  printf '[ACCEPT]:\n'
-  printf '  TODO: 写做成什么样算完成，用 GIVEN/WHEN/THEN。至少一条。\n'
-  printf '[OPEN]: TODO: 还没定、会影响实现的问题。没有就写 none。\n'
+  printf '  TODO: 写清要达到的效果和验收标准；有明确不做的事也写具体。不要写实现步骤，不要照抄参考样例。\n'
 } >> "$file"
 
 printf '已新建协作块 #%s\n' "$idx"
 printf '  文件: %s\n' "$file"
 printf '  作者: %s\n' "$author"
-printf '下一步：把 [COMMENTS]、[OUT]、[ACCEPT]、[OPEN] 的占位符换掉，再写代码。\n'
-printf '  [OPEN] 不是 none 时不要开工，先把问题问清楚。\n'
-printf '完成后运行 coop-close.sh %s 把 [STATE] 改成 done。\n' "$idx"
+printf '下一步：把 [COMMENTS] 里的占位符换掉，写清效果和验收标准；有明确不做的事也写具体。\n'
+printf '  有拿不准、会影响实现的问题，先问用户，不要自己猜。\n'
 printf '提交第一行用 feat 或 fix，正文写思路，末尾写 Cooperate-block: %s\n' "$idx"

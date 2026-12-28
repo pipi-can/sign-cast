@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# @brief: 只读。默认只列 [VALID]: true 且 [STATE]: open 的协作块，done/cancelled 不展示正文。
+# @brief: 只读。默认列出 [VALID]: true 的协作块；[VALID]: false 的不展示标题和正文。
 # @param: --next  只打印下一个可用编号
-# @param: --all   连 done 和 cancelled 的块标题也列出来。平时不要加，避免占上下文
+# @param: --all   连 [VALID]: false 的块标题也列出来。平时不要加，避免占上下文
 # @retval: 0
 
 # 帮助信息要能在仓库外打印，所以先于 source。source 会因为不在仓库里退出。
@@ -30,31 +30,26 @@ if (( mode_next )); then
 fi
 
 active_n=0
-done_n=0
-cancelled_n=0
+invalid_n=0
 printf '下一个可用编号: %s\n' "$(coop_next_index)"
 echo
 if (( show_all )); then
-  echo "全部协作块（含 done/cancelled）:"
+  echo "全部协作块（含 [VALID]: false）:"
 else
-  echo "有效协作块（Valid=true 且 STATE=open）:"
+  echo "有效协作块（[VALID]: true）:"
 fi
 
 while IFS= read -r row; do
   [[ -z "$row" ]] && continue
-  IFS="$COOP_SEP" read -r file idx valid state author title _b <<<"$row"
-  if coop_is_active "$valid" "$state"; then
+  IFS="$COOP_SEP" read -r file idx valid author title <<<"$row"
+  if coop_is_valid "$valid"; then
     active_n=$(( active_n + 1 ))
     printf '  #%s  %s  %s  (%s)\n' "${idx:-缺}" "${author:-?}" "${title:-?}" "$file"
   else
-    if [[ "$valid" == "true" ]]; then
-      done_n=$(( done_n + 1 ))
-    else
-      cancelled_n=$(( cancelled_n + 1 ))
-    fi
+    invalid_n=$(( invalid_n + 1 ))
     if (( show_all )); then
-      printf '  #%s  [VALID=%s STATE=%s]  %s  %s  (%s)\n' \
-        "${idx:-缺}" "${valid:-?}" "${state:-?}" "${author:-?}" "${title:-?}" "$file"
+      printf '  #%s  [VALID=%s]  %s  %s  (%s)\n' \
+        "${idx:-缺}" "${valid:-?}" "${author:-?}" "${title:-?}" "$file"
     fi
   fi
 done < <(coop_scan_rows)
@@ -63,7 +58,7 @@ if (( active_n == 0 )); then
   echo "  （没有）"
 fi
 
-if (( ! show_all && (done_n + cancelled_n) > 0 )); then
-  printf '\n已跳过 %s 个 done、%s 个 cancelled 的块，未读取正文。\n' "$done_n" "$cancelled_n"
-  printf '需要看历史时加 --all。\n'
+if (( ! show_all && invalid_n > 0 )); then
+  printf '\n已跳过 %s 个 [VALID]: false 的块，未读取标题和正文。\n' "$invalid_n"
+  printf '需要看全部标题时加 --all。\n'
 fi
