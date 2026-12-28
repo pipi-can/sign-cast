@@ -70,6 +70,8 @@ void EpollManager::wait(int maxConnections) {
                     // events come on
                     if (fd == SocketManager::getInstance().getSocketFd()) {
                         SocketManager::getInstance().handleNewClientConnecttion();
+                    } else if (SocketManager::getInstance().isClientExist(fd)) {
+                        SocketManager::getInstance().handleClientMsg(fd);
                     }
                 }
             }

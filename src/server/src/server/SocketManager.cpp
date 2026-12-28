@@ -1,5 +1,6 @@
 #include "SocketManager.h"
 
+#include <algorithm>
 #include <asm-generic/errno-base.h>
 #include <asm-generic/errno.h>
 #include <asm-generic/socket.h>
@@ -13,6 +14,7 @@
 #include <string>
 #include <netinet/in.h>
 #include <sys/types.h>
+#include <arpa/inet.h>
 
 #include "../logger/Logger.h"
 #include "EpollManager.h"
@@ -89,8 +91,92 @@ void SocketManager::handleNewClientConnecttion() {
             Logger::getInstance().log(LogLevel::DEBUG, "accept new client success: %d", newClientFd);
             setNonBlock(newClientFd);
             EpollManager::getInstance().addEvent(newClientFd, EPOLLET | EPOLLIN);
+
+            // collect client info
+            std::unique_ptr<ClientInfo> client = std::make_unique<ClientInfo>();
+            client->setPort(ntohs(clientInfo.sin_port));
+            char ip[INET_ADDRSTRLEN] = {0};
+            if (inet_ntop(AF_INET, &clientInfo.sin_addr, ip, sizeof(ip)) == nullptr) {
+                Logger::getInstance().log(LogLevel::WARN, "get new client ip failed: %s", std::strerror(errno));
+            } else {
+                client->setIp(ip);
+                Logger::getInstance().log(LogLevel::INFO, "get new client info success, ip: %s, port: %d", 
+                    client->getIp().c_str(), client->getPort());
+            }
+            client->setFd(newClientFd); 
+
+            if (!this->addNewClient(std::move(client))) {
+                Logger::getInstance().log(LogLevel::ERROR, "add new client failed");
+                EpollManager::getInstance().rmEvent(newClientFd);
+            }
         }
     }
+}
+
+bool SocketManager::addNewClient(std::unique_ptr<ClientInfo> client) {
+    if (this->m_fd2InfoMap.find(client->getFd()) != this->m_fd2InfoMap.end()) {
+        Logger::getInstance().log(LogLevel::ERROR, "fd exist in map!!!");
+        return false;
+    } 
+    auto [it, result] = this->m_fd2InfoMap.emplace(client->getFd(), std::move(client));
+    return result;
+}
+
+bool SocketManager::isClientExist(int fd) {
+    return this->m_fd2InfoMap.count(fd) != 0;
+}
+
+void SocketManager::handleClientMsg(int clientFd) {
+    char buffer[4096] = {0};
+    // ET的客户端消息必须全部读完，不然会漏掉
+    while (true) {
+        ssize_t bytesRead = recv(clientFd, buffer, sizeof(buffer) - 1, 0);
+        if (bytesRead < 0) {
+            // 异常情况
+            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                // recv end 
+                break;
+            } else {
+                // 回收资源
+                Logger::getInstance().log(LogLevel::WARN, "recv error, fd: %d", clientFd);
+                if (removeClient(clientFd) == false) {
+                    Logger::getInstance().log(LogLevel::ERROR, "remove client failed");
+                }
+                break;
+            }
+        } else if (bytesRead == 0) {
+            // 客户端关闭，回收资源
+            Logger::getInstance().log(LogLevel::INFO, "client close, ip: %s", 
+                this->getIpByFd(clientFd).c_str());
+            if (removeClient(clientFd) == false) {
+                Logger::getInstance().log(LogLevel::ERROR, "remove client failed");
+            }
+            break;
+        } else {
+            // 正常收到消息，处理消息
+            
+        }
+    }
+}
+
+bool SocketManager::removeClient(int clientFd) {
+    auto it = m_fd2InfoMap.find(clientFd);
+    if (it == m_fd2InfoMap.end()) {
+        return false;
+    }
+
+    EpollManager::getInstance().rmEvent(clientFd);
+    m_fd2InfoMap.erase(it);
+    return true;
+}
+
+std::string SocketManager::getIpByFd(int clientFd) {
+    auto it = m_fd2InfoMap.find(clientFd);
+    if (it == m_fd2InfoMap.end()) {
+        return std::string("");
+    }
+
+    return it->second->getIp();
 }
 
 SocketManager::SocketManager() : m_socketFd(-1), m_port(-1), m_maxConnections(-1) {
