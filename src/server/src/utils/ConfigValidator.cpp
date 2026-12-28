@@ -71,6 +71,26 @@ bool MaxConnectionsValidator::check(const std::string& value) {
     return count >= 1 && count <= INT_MAX;
 }
 
-}  // namespace configvalidator
+bool MaxMessageLenValidator::check(const std::string &value) { 
+    if (value.empty()) {
+        return false;
+    }
+    // 只接受纯数字，避免 "10abc"、"+10"、"-1" 这类值
+    for (unsigned char ch : value) {
+        if (!std::isdigit(ch)) {
+            return false;
+        }
+    }
+    errno = 0;
+    char* end = nullptr;
+    const long len = std::strtol(value.c_str(), &end, 10);
+    if (errno == ERANGE || end == value.c_str() || *end != '\0') {
+        return false;
+    }
+    // 不大于 int 上限，大于0
+    return len >= 1 && len <= INT_MAX;
+}
+
+} // namespace configvalidator
 }  // namespace utils
 }  // namespace signcast

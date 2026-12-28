@@ -187,5 +187,31 @@ SocketManager::~SocketManager() {
     
 }
 
-} // server
+RingBuffer::RingBuffer(int capacity) : capacity(capacity), len(0), buffer(new char[capacity]) {}
+
+int RingBuffer::append(const char *data, int len) { 
+    if (len <= 0) {
+        return -1; // 无效长度
+    }
+    if (len > capacity - this->len) {
+        return -1; // 没有足够的空间
+    }
+    memcpy(buffer + this->len, data, len);
+    this->len += len;
+    buffer[this->len] = '\0'; // 保证字符串结尾
+    return len;
+}
+
+void RingBuffer::consume(int len) {
+    if (len <= 0 || len > this->len) {
+        return;
+    }
+    this->len -= len;
+    memmove(buffer, buffer + len, this->len);
+    buffer[this->len] = '\0'; // 保证字符串结尾
+}
+
+
+
+} // namespace server
 } // signcast

@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <string>
 
 #include "../utils/FileDescription.h"
 
@@ -12,14 +13,26 @@ namespace signcast {
 namespace server {
 
 class RingBuffer {
-public: 
+public:
+    RingBuffer() = delete; // 必须传入容量
 
-public: 
+    // 传入容量，构造一个环形缓冲区
+    RingBuffer(int capacity);
 
+    // 追加内容
+    int append(const char* data, int len); 
+
+    // 消费内容
+    void consume(int len);
+public: 
+    int capacity;
+    int len;
+    char* buffer;
 };
+
 class ClientInfo {
 public: 
-    ClientInfo() = default;
+    ClientInfo(int maxMessageLen) : m_ip(""), m_port(0), m_fd(-1), m_ringBuffer(new RingBuffer(maxMessageLen)) {};
     ~ClientInfo() = default;
 
     std::string getIp() { return this->m_ip; }
@@ -36,6 +49,9 @@ private:
     std::string m_ip;
     uint16_t    m_port;
     int         m_fd;
+
+    RingBuffer* m_ringBuffer;
+
     std::unique_ptr<utils::filedescription::FileDescription> m_fdManager;
 };
 

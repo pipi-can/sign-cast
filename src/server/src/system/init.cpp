@@ -98,7 +98,8 @@ void Initializer::checkAndSwitchConfig(const std::vector<std::string>& lines) {
     UseConsoleValidator ucv;
     PortValidator pv;
     MaxConnectionsValidator mcv;
-    ConfigValidator* validators[] = {&llv, &lpv, &ucv, &pv, &mcv};
+    MaxMessageLenValidator mmlv;
+    ConfigValidator* validators[] = {&llv, &lpv, &ucv, &pv, &mcv, &mmlv};
 
     for (auto* validator : validators) {
         std::string value = findValue(lines, validator->getKey());

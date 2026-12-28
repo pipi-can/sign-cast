@@ -62,7 +62,15 @@ public:
     bool check(const std::string& value) override;
 };
 
-} // configvalidator
+// MAXMESSAGELEN: 服务端最大消息长度，是个正整数就行了
+class MaxMessageLenValidator: public ConfigValidator {
+public:
+    MaxMessageLenValidator(): ConfigValidator("MAXMESSAGELEN") {}
+
+    bool check(const std::string& value) override;
+};
+
+}; // configvalidator
 
 } // utils
 } // signcast
