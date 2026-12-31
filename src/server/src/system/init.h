@@ -3,11 +3,17 @@
 
 #include <vector>
 #include <string>
-#include "../utils/ConfigValidator.h"
-#include "../utils/ConfigReader.h"
+#include "../../../_global/utils/ConfigValidator.h"
+#include "../../../_global/utils/ConfigReader.h"
 
 namespace signcast {
 namespace system {
+
+struct VersionInfo {
+    std::string appName;
+    std::string version;
+    std::string message;
+};
 
 class Initializer {
 public:
@@ -29,6 +35,8 @@ public:
 
     void loadDefaultConfig();
 
+    void loadVersionMessage();
+
     void checkAndSwitchConfig(const std::vector<std::string>& lines);
 
     bool switchDefaultConfigValue(const std::string& key, const std::string& value);
@@ -40,11 +48,15 @@ public:
     bool initServer();
 
     std::string getConfig(const std::string& key);
+
+    VersionInfo getVersionInfo() { return this->m_versionInfo; }
 private:
     Initializer() = default;
     ~Initializer() = default;
 
     std::vector<signcast::utils::ConfigItem> m_defaultConfig;
+
+    VersionInfo m_versionInfo;
 };
 
 }  // namespace system

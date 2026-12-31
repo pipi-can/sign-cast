@@ -7,7 +7,7 @@
 #include <memory>
 #include <string>
 
-#include "../utils/FileDescription.h"
+#include "../../../_global/utils/FileDescription.h"
 
 namespace signcast {
 namespace server {
@@ -38,6 +38,7 @@ public:
     std::string getIp() { return this->m_ip; }
     uint16_t getPort() { return this->m_port; }
     int getFd() { return this->m_fd; }
+    RingBuffer* getRingBuffer() { return this->m_ringBuffer; }
 
     void setIp(const std::string& ip) { this->m_ip = ip; }
     void setPort(uint16_t port) { this->m_port = port; }

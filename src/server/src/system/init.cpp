@@ -1,6 +1,6 @@
 #include "init.h"
-#include "../utils/EnvReader.h"
-#include "../logger/Logger.h"
+#include "../../../_global/utils/EnvReader.h"
+#include "../../../_global/logger/Logger.h"
 #include <cstdlib>
 #include <cstring>
 #include <unistd.h>
@@ -28,6 +28,7 @@ Initializer& Initializer::getInstance() {
 
 void Initializer::init() {
 
+    loadVersionMessage(); 
     // 在这里加入默认配置读取，初始化覆盖这个默认配置即可
     loadDefaultConfig();
 
@@ -89,6 +90,10 @@ void Initializer::loadDefaultConfig() {
         ConfigItem item(lines[i]);
         m_defaultConfig.emplace_back(item);
     }
+}
+
+void Initializer::loadVersionMessage() {
+
 }
 
 void Initializer::checkAndSwitchConfig(const std::vector<std::string>& lines) {

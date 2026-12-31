@@ -1,4 +1,4 @@
-#include "server/Server.h"
+#include "./server/Server.h"
 #include "system/init.h"
 
 int main(int argc, const char* argv[]) {

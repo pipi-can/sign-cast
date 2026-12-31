@@ -16,8 +16,9 @@
 #include <sys/types.h>
 #include <arpa/inet.h>
 
-#include "../logger/Logger.h"
+#include "../../../_global/logger/Logger.h"
 #include "EpollManager.h"
+#include "../system/init.h"
 
 using namespace signcast::logger;
 using namespace signcast::utils::filedescription;
@@ -93,7 +94,15 @@ void SocketManager::handleNewClientConnecttion() {
             EpollManager::getInstance().addEvent(newClientFd, EPOLLET | EPOLLIN);
 
             // collect client info
-            std::unique_ptr<ClientInfo> client = std::make_unique<ClientInfo>();
+            int maxMessageLen = static_cast<int>(
+                std::strtol(
+                    signcast::system::Initializer::getInstance()
+                        .getConfig("MAXMESSAGELEN").c_str(),
+                    nullptr,
+                    10
+                )
+            );
+            std::unique_ptr<ClientInfo> client = std::make_unique<ClientInfo>(maxMessageLen);
             client->setPort(ntohs(clientInfo.sin_port));
             char ip[INET_ADDRSTRLEN] = {0};
             if (inet_ntop(AF_INET, &clientInfo.sin_addr, ip, sizeof(ip)) == nullptr) {
@@ -154,7 +163,32 @@ void SocketManager::handleClientMsg(int clientFd) {
             break;
         } else {
             // 正常收到消息，处理消息
-            
+            RingBuffer* targetBuffer = m_fd2InfoMap[clientFd]->getRingBuffer();
+            int res = targetBuffer->append(buffer, bytesRead);
+            if (res == -1) {
+                Logger::getInstance().log(LogLevel::ERROR, "append message to ring buffer failed");
+                continue;
+            }
+
+            // 要使用特殊字符边界作为解决TCP沾包的解决方法，使用'\n'，意味着json数据必须是紧凑的，不含有换行的
+            while (true) {
+                char* sep = (char*)memchr(targetBuffer->buffer, '\n', targetBuffer->len); // 找到这个换行符位置
+                if (sep == nullptr) {
+                    // 没有这个符号，说明这一段数据没有发送完成
+                    break;
+                }
+                int msgLen = sep - targetBuffer->buffer; // 这一次信息长度
+                int payloadLen = msgLen;
+                if (msgLen > 0 && targetBuffer->buffer[msgLen - 1] == '\r') { // 兼容'/r/n'
+                    payloadLen--;
+                }
+                if (payloadLen > 0) {
+                    targetBuffer->buffer[payloadLen] = '\0';
+                    // parseMessage(targetBuffer->buffer, clientFd); 
+                }
+                targetBuffer->consume(msgLen + 1); // 把'\n'也消费掉
+            }
+
         }
     }
 }
